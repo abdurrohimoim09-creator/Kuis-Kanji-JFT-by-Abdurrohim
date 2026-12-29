@@ -1,0 +1,1 @@
+# Kuis-Kanji-JFT-by-Abdurrohim
