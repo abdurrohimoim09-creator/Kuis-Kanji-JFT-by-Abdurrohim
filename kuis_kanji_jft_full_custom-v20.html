@@ -1,0 +1,1569 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kuis kanji JFT - by abdurrohim</title>
+  <style>
+    :root {
+      --bg: #0b101e;
+      --bg-card: #141c2f;
+      --surface: #0d1323;
+      --text: #f8fafc;
+      --muted: #9aa5be;
+      --accent: #ef4444;       /* Torii / Vermilion Red */
+      --accent-hover: #dc2626;
+      --sakura: #f9a8d4;       /* Sakura Pink */
+      --gold: #f59e0b;         /* Kintsugi / Lantern Gold */
+      --ok: #22c55e;
+      --bad: #f43f5e;
+      --border: #26334d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      /* Subtle Seigaiha (Japanese wave) SVG pattern in background */
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='32' viewBox='0 0 64 32'%3E%3Cpath d='M32 0c17.673 0 32 14.327 32 32H0C0 14.327 14.327 0 32 0zm0 8c-13.255 0-24 10.745-24 24h48C56 18.745 45.255 8 32 8zm0 8c-8.837 0-16 7.163-16 16h32c0-8.837-7.163-16-16-16zm0 8c-4.418 0-8 3.582-8 8h16c0-4.418-3.582-8-8-8z' fill='none' stroke='%231e293b' stroke-width='1.2' opacity='0.55'/%3E%3C/svg%3E");
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 16px;
+      position: relative;
+      overflow-x: hidden;
+    }
+    /* Floating subtle sakura petals decoration */
+    .sakura-deco {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .petal {
+      position: absolute;
+      top: -20px;
+      background: rgba(249, 168, 212, 0.25);
+      border-radius: 15px 0 15px 0;
+      animation: fall linear infinite;
+    }
+    @keyframes fall {
+      0% { transform: translateY(-20px) rotate(0deg); opacity: 0.7; }
+      100% { transform: translateY(105vh) rotate(360deg); opacity: 0; }
+    }
+    .container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 620px;
+      transition: max-width 0.2s ease, padding 0.2s ease;
+      background: linear-gradient(180deg, rgba(20, 28, 47, 0.96) 0%, rgba(15, 23, 42, 0.98) 100%);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      border-radius: 18px;
+      padding: 22px 20px;
+      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+      margin: auto 0;
+      overflow: hidden;
+    }
+    /* Top Torii red accent bar */
+    .container::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--accent), var(--sakura), var(--gold), var(--accent));
+    }
+    .container.quiz-active {
+      max-width: 100%;
+      padding: 14px 16px;
+      border-radius: 14px;
+    }
+    .container.quiz-active .header-wrap {
+      display: none;
+    }
+    .header-wrap {
+      text-align: center;
+      margin-bottom: 18px;
+      position: relative;
+    }
+    .torii-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      color: var(--sakura);
+      font-size: 0.78rem;
+      letter-spacing: 2px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .hanko-seal {
+      display: inline-block;
+      border: 1.5px solid var(--accent);
+      color: var(--accent);
+      font-weight: 800;
+      font-size: 0.72rem;
+      padding: 1px 5px;
+      border-radius: 4px;
+      margin-left: 6px;
+      transform: rotate(-6deg);
+      background: rgba(239, 68, 68, 0.1);
+      vertical-align: middle;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: #ffffff;
+      text-align: center;
+      text-shadow: 0 2px 12px rgba(239, 68, 68, 0.3);
+      letter-spacing: 0.5px;
+    }
+    .subtitle {
+      margin: 0;
+      text-align: center;
+      color: var(--sakura);
+      font-size: 0.92rem;
+      font-weight: 500;
+    }
+    .jp-divider {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin: 12px auto 0;
+      max-width: 240px;
+      color: var(--gold);
+      font-size: 0.75rem;
+      opacity: 0.85;
+    }
+    .jp-divider::before, .jp-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: var(--surface);
+      padding: 5px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+    .tab-btn {
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--accent), #be123c);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+    }
+    .range-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+      position: relative;
+    }
+    .range-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .range-header label {
+      margin: 0;
+      font-weight: 600;
+      color: var(--text);
+      font-size: 0.86rem;
+    }
+    .range-count {
+      font-size: 0.78rem;
+      color: var(--gold);
+      font-weight: 700;
+      background: rgba(245, 158, 11, 0.12);
+      padding: 2px 8px;
+      border-radius: 99px;
+      border: 1px solid rgba(245, 158, 11, 0.25);
+    }
+    .preset-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .pill {
+      padding: 5px 11px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: #172036;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .pill:hover {
+      border-color: var(--sakura);
+      color: var(--text);
+    }
+    .pill.active {
+      background: var(--sakura);
+      border-color: var(--sakura);
+      color: #0f172a;
+    }
+    .range-inputs {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 8px;
+      align-items: center;
+    }
+    .range-sep {
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 440px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    select, input[type="search"], input[type="number"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+    }
+    .range-box input[type="number"] {
+      background: #172036;
+      text-align: center;
+      font-weight: 600;
+    }
+    input:focus, select:focus {
+      border-color: var(--sakura);
+    }
+    .range-err {
+      color: #fb7185;
+      font-size: 0.8rem;
+      margin-top: 6px;
+      display: none;
+    }
+    .btn-primary {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), #be123c);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      transition: 0.2s;
+      box-shadow: 0 6px 18px rgba(239, 68, 68, 0.32);
+    }
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #f87171, var(--accent));
+      transform: translateY(-1px);
+    }
+    .btn-secondary {
+      width: 100%;
+      padding: 11px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: 0.15s;
+    }
+    .btn-secondary:hover { background: #26334d; }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .progress-wrap {
+      width: 100%;
+      height: 8px;
+      background: var(--surface);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-bottom: 18px;
+      border: 1px solid var(--border);
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--sakura));
+      transition: width 0.25s ease;
+    }
+    .question-box {
+      text-align: center;
+      padding: 20px 14px;
+      background: radial-gradient(circle at top, rgba(239, 68, 68, 0.09), var(--surface) 70%);
+      border: 1px solid rgba(249, 168, 212, 0.22);
+      border-radius: 14px;
+      margin-bottom: 14px;
+      position: relative;
+    }
+    .q-badge {
+      display: inline-block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 3px 12px;
+      border-radius: 99px;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: var(--sakura);
+      margin-bottom: 8px;
+    }
+    .q-kanji {
+      font-size: 2.75rem;
+      font-weight: 700;
+      letter-spacing: 3px;
+      margin: 6px 0;
+      word-break: break-word;
+      color: #ffffff;
+    }
+    .q-prompt {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin: 0;
+    }
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .opt-btn {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 1rem;
+      text-align: left;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .opt-btn:hover:not(:disabled) {
+      border-color: var(--sakura);
+      background: #1a2238;
+    }
+    .opt-key {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: #1e293b;
+      color: var(--gold);
+      font-weight: 700;
+      font-size: 0.85rem;
+      flex-shrink: 0;
+    }
+    .opt-btn.correct {
+      border-color: var(--ok);
+      background: rgba(34, 197, 94, 0.18);
+    }
+    .opt-btn.wrong {
+      border-color: var(--bad);
+      background: rgba(244, 63, 94, 0.18);
+    }
+    .feedback {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      display: none;
+    }
+    .feedback.ok {
+      display: block;
+      background: rgba(34, 197, 94, 0.15);
+      border: 1px solid var(--ok);
+    }
+    .feedback.bad {
+      display: block;
+      background: rgba(244, 63, 94, 0.15);
+      border: 1px solid var(--bad);
+    }
+    .next-wrap {
+      margin-top: 14px;
+      display: none;
+    }
+    .score-big {
+      text-align: center;
+      font-size: 2.9rem;
+      font-weight: 800;
+      color: var(--gold);
+      margin: 8px 0 4px;
+    }
+    .score-detail {
+      text-align: center;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+    .wrong-list {
+      margin: 14px 0;
+      max-height: 240px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .wrong-item {
+      padding: 10px 12px;
+      background: var(--surface);
+      border: 1px solid rgba(244, 63, 94, 0.4);
+      border-radius: 10px;
+      font-size: 0.9rem;
+    }
+    .search-meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin: 8px 0 10px;
+    }
+    .kanji-list {
+      max-height: 430px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 4px;
+    }
+    .k-row {
+      display: grid;
+      grid-template-columns: 44px 1fr;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .k-num {
+      font-size: 0.78rem;
+      color: var(--sakura);
+      font-weight: 700;
+      text-align: center;
+      background: #1a2238;
+      padding: 5px 4px;
+      border-radius: 8px;
+    }
+    .k-main {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .k-char {
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+    .k-read {
+      font-size: 0.9rem;
+      color: #cbd5e1;
+    }
+    .k-mean {
+      width: 100%;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .hidden { display: none !important; }
+
+    /* === Answer Feedback Animations === */
+    .fx-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 999;
+      overflow: hidden;
+    }
+    .confetti-piece {
+      position: absolute;
+      top: -12px;
+      width: 9px;
+      height: 14px;
+      border-radius: 3px;
+      opacity: 0.95;
+      animation: confetti-fall linear forwards;
+    }
+    @keyframes confetti-fall {
+      0% { transform: translateY(0) translateX(0) rotate(0deg) scale(1); opacity: 1; }
+      100% { transform: translateY(105vh) translateX(var(--drift, 40px)) rotate(720deg) scale(0.8); opacity: 0; }
+    }
+    @keyframes pop-celebrate {
+      0% { transform: scale(1); }
+      30% { transform: scale(1.045); box-shadow: 0 0 24px rgba(34, 197, 94, 0.55); }
+      60% { transform: scale(0.99); }
+      100% { transform: scale(1); box-shadow: 0 0 14px rgba(34, 197, 94, 0.25); }
+    }
+    @keyframes shake-wrong {
+      0%, 100% { transform: translateX(0); }
+      15%, 45%, 75% { transform: translateX(-8px); }
+      30%, 60%, 90% { transform: translateX(8px); }
+    }
+    @keyframes flash-red-bg {
+      0% { box-shadow: 0 22px 55px rgba(0,0,0,0.55), 0 0 0 0 rgba(244, 63, 94, 0); }
+      25% { box-shadow: 0 22px 55px rgba(0,0,0,0.55), 0 0 36px 4px rgba(244, 63, 94, 0.45); }
+      100% { box-shadow: 0 22px 55px rgba(0,0,0,0.55), 0 0 0 0 rgba(244, 63, 94, 0); }
+    }
+    .opt-btn.anim-correct {
+      animation: pop-celebrate 0.48s ease;
+    }
+    .opt-btn.anim-wrong {
+      animation: shake-wrong 0.42s ease;
+    }
+    .container.anim-card-wrong {
+      animation: shake-wrong 0.36s ease, flash-red-bg 0.55s ease;
+    }
+    .stamp-overlay {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.4) rotate(-12deg);
+      font-size: 3.1rem;
+      font-weight: 900;
+      padding: 10px 26px;
+      border-radius: 14px;
+      letter-spacing: 3px;
+      pointer-events: none;
+      z-index: 1000;
+      opacity: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      text-shadow: 0 4px 16px rgba(0,0,0,0.35);
+    }
+    .stamp-overlay.show-ok {
+      color: #4ade80;
+      border: 4px solid #22c55e;
+      background: rgba(11, 16, 30, 0.88);
+      box-shadow: 0 0 40px rgba(34, 197, 94, 0.45);
+      animation: stamp-pop 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .stamp-overlay.show-bad {
+      color: #fb7185;
+      border: 4px solid #f43f5e;
+      background: rgba(11, 16, 30, 0.88);
+      box-shadow: 0 0 40px rgba(244, 63, 94, 0.45);
+      animation: stamp-pop 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .stamp-sub {
+      font-size: 0.9rem;
+      letter-spacing: 2px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    @keyframes stamp-pop {
+      0% { transform: translate(-50%, -50%) scale(0.35) rotate(-18deg); opacity: 0; }
+      25% { transform: translate(-50%, -50%) scale(1.08) rotate(-6deg); opacity: 1; }
+      70% { transform: translate(-50%, -50%) scale(1) rotate(-6deg); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1.12) rotate(-6deg); opacity: 0; }
+    }
+
+    /* === Sound Toggle Button === */
+    .sound-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 99px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .sound-toggle:hover {
+      border-color: var(--sakura);
+    }
+    .sound-toggle.muted {
+      color: var(--muted);
+      opacity: 0.75;
+    }
+
+    /* === Final Score Celebration (Classy & Festive) === */
+    @keyframes score-pop-in {
+      0% { transform: scale(0.6); opacity: 0; }
+      60% { transform: scale(1.08); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes gold-shimmer {
+      0% { text-shadow: 0 0 8px rgba(245, 158, 11, 0.3); }
+      50% { text-shadow: 0 0 26px rgba(245, 158, 11, 0.75), 0 0 12px rgba(249, 168, 212, 0.45); }
+      100% { text-shadow: 0 0 14px rgba(245, 158, 11, 0.4); }
+    }
+    .score-big.animate-finish {
+      animation: score-pop-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards, gold-shimmer 1.8s ease-in-out 0.3s 2;
+    }
+    .score-unit {
+      font-size: 0.58em;
+      margin-left: 4px;
+      color: inherit;
+      font-weight: 800;
+      vertical-align: baseline;
+    }
+    .result-badge {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 4px 14px;
+      border-radius: 99px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: var(--gold);
+    }
+
+    /* === Jujutsu Kaisen Theme Elements === */
+    .jjk-badge-row {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .jjk-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 99px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #e2e8f0;
+      letter-spacing: 0.3px;
+    }
+    .jjk-chip.gojo { border-color: rgba(56, 189, 248, 0.55); color: #7dd3fc; background: rgba(14, 165, 233, 0.12); }
+    .jjk-chip.itadori { border-color: rgba(244, 63, 94, 0.55); color: #fda4af; background: rgba(244, 63, 94, 0.12); }
+    .jjk-chip.megumi { border-color: rgba(99, 102, 241, 0.55); color: #a5b4fc; background: rgba(99, 102, 241, 0.12); }
+    .jjk-chip.sukuna { border-color: rgba(239, 68, 68, 0.65); color: #fca5a5; background: rgba(127, 29, 29, 0.28); }
+
+    .jjk-companion {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.1), rgba(15, 23, 42, 0.85));
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      transition: border-color 0.25s, background 0.25s;
+    }
+    .jjk-companion.mood-ok {
+      border-color: rgba(34, 197, 94, 0.55);
+      background: linear-gradient(135deg, rgba(34, 197, 94, 0.14), rgba(15, 23, 42, 0.88));
+    }
+    .jjk-companion.mood-bad {
+      border-color: rgba(244, 63, 94, 0.55);
+      background: linear-gradient(135deg, rgba(244, 63, 94, 0.14), rgba(15, 23, 42, 0.88));
+    }
+    .jjk-avatar {
+      width: 48px;
+      height: 48px;
+      flex-shrink: 0;
+      border-radius: 12px;
+      background: #0b1120;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.22);
+    }
+    .jjk-speech {
+      flex: 1;
+      min-width: 0;
+    }
+    .jjk-name {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #7dd3fc;
+      margin-bottom: 2px;
+    }
+    .jjk-companion.mood-ok .jjk-name { color: #86efac; }
+    .jjk-companion.mood-bad .jjk-name { color: #fda4af; }
+    .jjk-quote {
+      font-size: 0.84rem;
+      color: #f1f5f9;
+      line-height: 1.3;
+    }
+
+    /* Subtle cursed energy aura orbs in background */
+    .cursed-orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(55px);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.22;
+      animation: orb-float 9s ease-in-out infinite alternate;
+    }
+    @keyframes orb-float {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(24px, -28px) scale(1.12); }
+    }
+
+    .jjk-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 20%;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="cursed-orb" style="width:240px;height:240px;background:#38bdf8;top:8%;left:-60px;" aria-hidden="true"></div>
+  <div class="cursed-orb" style="width:260px;height:260px;background:#ef4444;bottom:6%;right:-70px;animation-delay:2.5s;" aria-hidden="true"></div>
+  <div class="fx-layer" id="fxLayer" aria-hidden="true"></div>
+  <div class="stamp-overlay" id="stampOverlay" aria-hidden="true"></div>
+  <div class="sakura-deco" aria-hidden="true">
+    <div class="petal" style="left:8%;width:10px;height:14px;animation-duration:11s;animation-delay:0s;"></div>
+    <div class="petal" style="left:22%;width:8px;height:12px;animation-duration:14s;animation-delay:2s;"></div>
+    <div class="petal" style="left:45%;width:12px;height:16px;animation-duration:12s;animation-delay:4s;"></div>
+    <div class="petal" style="left:68%;width:9px;height:13px;animation-duration:15s;animation-delay:1s;"></div>
+    <div class="petal" style="left:84%;width:11px;height:15px;animation-duration:13s;animation-delay:3s;"></div>
+    <div class="petal" style="left:93%;width:8px;height:11px;animation-duration:16s;animation-delay:5s;"></div>
+  </div>
+  <div class="container">
+    <div class="header-wrap" id="headerWrap">
+      <div class="torii-badge">
+        <svg width="20" height="16" viewBox="0 0 24 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M2 3C7 1.5 17 1.5 22 3M4 6.5H20M6.5 6.5V19M17.5 6.5V19" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+        <span>漢字ドリル • JFT-BASIC</span>
+      </div>
+      <h1>Kuis kanji JFT <span class="hanko-seal">漢字</span></h1>
+      <p class="subtitle">by abdurrohim</p>
+      <div class="jp-divider">✦ 漢字 ✦</div>
+    </div>
+
+    <div class="tabs" id="mainTabs">
+      <button class="tab-btn active" id="tabQuiz" onclick="switchTab('quiz')">Mulai Kuis</button>
+      <button class="tab-btn" id="tabList" onclick="switchTab('list')">Daftar & Cari Kanji</button>
+    </div>
+
+    <div id="setupScreen">
+      <div class="range-box">
+        <div class="range-header">
+          <label>Rentang Nomor Kanji</label>
+          <span class="range-count" id="rangeCountLabel">613 entri terpilih</span>
+        </div>
+        <div class="preset-pills" id="presetPills">
+          <button type="button" class="pill active" data-min="1" data-max="613" onclick="setRange(1, 613, this)">Semua (1–613)</button>
+          <button type="button" class="pill" data-min="1" data-max="100" onclick="setRange(1, 100, this)">1–100</button>
+          <button type="button" class="pill" data-min="101" data-max="200" onclick="setRange(101, 200, this)">101–200</button>
+          <button type="button" class="pill" data-min="201" data-max="300" onclick="setRange(201, 300, this)">201–300</button>
+          <button type="button" class="pill" data-min="301" data-max="400" onclick="setRange(301, 400, this)">301–400</button>
+          <button type="button" class="pill" data-min="401" data-max="500" onclick="setRange(401, 500, this)">401–500</button>
+          <button type="button" class="pill" data-min="501" data-max="613" onclick="setRange(501, 613, this)">501–613</button>
+        </div>
+        <div class="range-inputs">
+          <input type="number" id="minId" min="1" max="613" value="1" oninput="onManualRange()" aria-label="Nomor awal" />
+          <span class="range-sep">s/d</span>
+          <input type="number" id="maxId" min="1" max="613" value="613" oninput="onManualRange()" aria-label="Nomor akhir" />
+        </div>
+        <div class="range-err" id="rangeErr">Rentang tidak valid. Pastikan angka antara 1–613 dan nomor awal ≤ akhir.</div>
+      </div>
+
+      <div class="grid">
+        <div>
+          <label for="countSel">Jumlah Soal</label>
+          <select id="countSel" onchange="toggleCustomCount()">
+            <option value="10">10 soal</option>
+            <option value="20" selected>20 soal</option>
+            <option value="30">30 soal</option>
+            <option value="50">50 soal</option>
+            <option value="100">100 soal</option>
+            <option value="9999">Semua di rentang</option>
+            <option value="custom">Custom</option>
+          </select>
+          <div id="customCountWrap" class="hidden" style="margin-top:8px;">
+            <input type="number" id="customCountInput" min="1" max="613" value="15" placeholder="Masukkan jumlah soal (mis. 15)" aria-label="Jumlah soal custom" />
+            <div class="range-err" id="customCountErr">Masukkan jumlah soal antara 1 sampai jumlah kanji di rentang.</div>
+          </div>
+        </div>
+        <div>
+          <label for="modeSel">Mode Soal</label>
+          <select id="modeSel">
+            <option value="mix" selected>Campuran (Bacaan & Arti)</option>
+            <option value="reading">Bacaan (Yomikata)</option>
+            <option value="meaning">Arti (Indonesia)</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="margin-bottom:14px;">
+        <label for="optCountSel">Jumlah Opsi</label>
+        <select id="optCountSel">
+          <option value="3" selected>3 opsi (A, B, C)</option>
+          <option value="4">4 opsi (A, B, C, D)</option>
+        </select>
+      </div>
+
+      <button class="btn-primary" onclick="startQuiz()">Mulai Kuis</button>
+    </div>
+
+    <div id="listScreen" class="hidden">
+      <input type="search" id="searchInput" placeholder="Cari nomor, kanji, hiragana, atau arti..." oninput="renderList()" />
+      <div class="search-meta" id="searchMeta">Menampilkan 613 kanji</div>
+      <div class="kanji-list" id="kanjiList"></div>
+    </div>
+
+    <div id="quizScreen" class="hidden">
+      <div class="topbar">
+        <span id="qCounter">Soal 1 / 20</span>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <button type="button" class="sound-toggle" id="soundToggle" onclick="toggleSound()" title="Nyalakan/matikan efek suara">🔊 Suara: ON</button>
+          <span id="scoreCounter">Skor: 0</span>
+        </div>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+
+      <div class="jjk-companion" id="jjkCompanion">
+        <div class="jjk-avatar" id="jjkAvatar" aria-hidden="true"></div>
+        <div class="jjk-speech">
+          <div class="jjk-name" id="jjkName">Satoru Gojo • 五条 悟</div>
+          <div class="jjk-quote" id="jjkQuote">Daijoubu deshou, soal kanji ini gampang kok!</div>
+        </div>
+      </div>
+
+      <div class="question-box">
+        <div class="q-badge" id="qBadge">No. 1</div>
+        <div class="q-kanji" id="qKanji"></div>
+        <p class="q-prompt" id="qPrompt">Bacaan (yomikata) yang tepat?</p>
+      </div>
+
+      <div class="options" id="optionsBox"></div>
+      <div class="feedback" id="feedbackBox"></div>
+
+      <div class="next-wrap" id="nextWrap">
+        <button class="btn-primary" id="nextBtn" onclick="nextQuestion()">Lanjut Soal Berikutnya →</button>
+      </div>
+      <button class="btn-secondary" onclick="backToMenu()">Kembali ke Menu</button>
+    </div>
+
+    <div id="resultScreen" class="hidden">
+      <h2 style="text-align:center;margin:0;">Selesai!</h2>
+      <div class="score-big" id="finalPct">0点</div>
+      <p class="score-detail" id="finalDetail">0 benar dari 0 soal</p>
+
+      <div id="wrongReviewWrap" class="hidden">
+        <label>Review Soal yang Salah:</label>
+        <div class="wrong-list" id="wrongList"></div>
+        <button class="btn-primary" onclick="retryWrong()">Ulangi Soal yang Salah</button>
+      </div>
+
+      <button class="btn-secondary" onclick="startQuiz()">Mulai Sesi Baru</button>
+      <button class="btn-secondary" onclick="backToMenu()">Kembali ke Menu Utama</button>
+    </div>
+  </div>
+
+  <script>
+    const KANJI_DATA = [{"id": 1, "kanji": "魚", "reading": "さかな", "meaning": "Ikan"}, {"id": 2, "kanji": "肉", "reading": "にく", "meaning": "Daging"}, {"id": 3, "kanji": "卵", "reading": "たまご", "meaning": "Telur"}, {"id": 4, "kanji": "水", "reading": "みず", "meaning": "Air"}, {"id": 5, "kanji": "食べます", "reading": "たべます", "meaning": "Makan"}, {"id": 6, "kanji": "飲みます", "reading": "のみます", "meaning": "Minum"}, {"id": 7, "kanji": "大きい", "reading": "おおきい", "meaning": "Besar"}, {"id": 8, "kanji": "小さい", "reading": "ちいさい", "meaning": "Kecil"}, {"id": 9, "kanji": "新しい", "reading": "あたらしい", "meaning": "Baru"}, {"id": 10, "kanji": "古い", "reading": "ふるい", "meaning": "Lama, usang"}, {"id": 11, "kanji": "~時", "reading": "~じ", "meaning": "~ jam"}, {"id": 12, "kanji": "~分", "reading": "~ふん、ぷん、ぶん", "meaning": "~ menit"}, {"id": 13, "kanji": "~半", "reading": "~はん", "meaning": "~ setengah"}, {"id": 14, "kanji": "月曜日", "reading": "げつようび", "meaning": "Senin"}, {"id": 15, "kanji": "火曜日", "reading": "かようび", "meaning": "Selasa"}, {"id": 16, "kanji": "水曜日", "reading": "すいようび", "meaning": "Rabu"}, {"id": 17, "kanji": "木曜日", "reading": "もくようび", "meaning": "Kamis"}, {"id": 18, "kanji": "金曜日", "reading": "きんようび", "meaning": "Jumat"}, {"id": 19, "kanji": "土曜日", "reading": "どようび", "meaning": "Sabtu"}, {"id": 20, "kanji": "日曜日", "reading": "にちようび", "meaning": "Minggu"}, {"id": 21, "kanji": "言います", "reading": "いいます", "meaning": "Berkata"}, {"id": 22, "kanji": "話します", "reading": "はなします", "meaning": "Berbicara"}, {"id": 23, "kanji": "読みます", "reading": "よみます", "meaning": "Membaca"}, {"id": 24, "kanji": "見ます", "reading": "みます", "meaning": "Melihat"}, {"id": 25, "kanji": "聞きます", "reading": "ききます", "meaning": "Mendengarkan"}, {"id": 26, "kanji": "書きます", "reading": "かきます", "meaning": "Menulis"}, {"id": 27, "kanji": "一", "reading": "いち", "meaning": "Satu"}, {"id": 28, "kanji": "二", "reading": "に", "meaning": "Dua"}, {"id": 29, "kanji": "三", "reading": "さん", "meaning": "Tiga"}, {"id": 30, "kanji": "四", "reading": "よん、し", "meaning": "Empat"}, {"id": 31, "kanji": "五", "reading": "ご", "meaning": "Lima"}, {"id": 32, "kanji": "六", "reading": "ろく", "meaning": "Enam"}, {"id": 33, "kanji": "七", "reading": "なな、しち", "meaning": "Tujuh"}, {"id": 34, "kanji": "八", "reading": "はち", "meaning": "Delapan"}, {"id": 35, "kanji": "九", "reading": "きゅう", "meaning": "Sembilan"}, {"id": 36, "kanji": "十", "reading": "じゅう", "meaning": "Sepuluh"}, {"id": 37, "kanji": "~年", "reading": "~ねん", "meaning": "~ tahun"}, {"id": 38, "kanji": "~月", "reading": "~がつ", "meaning": "~ bulan"}, {"id": 39, "kanji": "~日", "reading": "~にち", "meaning": "~ tanggal"}, {"id": 40, "kanji": "東", "reading": "ひがし", "meaning": "Timur"}, {"id": 41, "kanji": "西", "reading": "にし", "meaning": "Barat"}, {"id": 42, "kanji": "南", "reading": "みなみ", "meaning": "Selatan"}, {"id": 43, "kanji": "北", "reading": "きた", "meaning": "Utara"}, {"id": 44, "kanji": "~口", "reading": "~ぐち", "meaning": "~ pintu"}, {"id": 45, "kanji": "東口", "reading": "ひがしぐち", "meaning": "Pintu timur"}, {"id": 46, "kanji": "西口", "reading": "にしぐち", "meaning": "Pintu barat"}, {"id": 47, "kanji": "南口", "reading": "みなみぐち", "meaning": "Pintu selatan"}, {"id": 48, "kanji": "北口", "reading": "きたぐち", "meaning": "Pintu utara"}, {"id": 49, "kanji": "買います", "reading": "かいます", "meaning": "Membeli"}, {"id": 50, "kanji": "買い物", "reading": "かいもの", "meaning": "Belanja"}, {"id": 51, "kanji": "お金", "reading": "おかね", "meaning": "Uang"}, {"id": 52, "kanji": "~円", "reading": "~えん", "meaning": "~ yen"}, {"id": 53, "kanji": "百", "reading": "ひゃく", "meaning": "100"}, {"id": 54, "kanji": "千", "reading": "せん", "meaning": "1000"}, {"id": 55, "kanji": "万", "reading": "まん", "meaning": "10000"}, {"id": 56, "kanji": "百円", "reading": "ひゃくえん", "meaning": "100 yen"}, {"id": 57, "kanji": "千円", "reading": "せんえん", "meaning": "1000 yen"}, {"id": 58, "kanji": "一万円", "reading": "いちまんえん", "meaning": "10000 yen"}, {"id": 59, "kanji": "行きます", "reading": "いきます", "meaning": "Pergi"}, {"id": 60, "kanji": "来ます", "reading": "きます", "meaning": "Datang"}, {"id": 61, "kanji": "会います", "reading": "あいます", "meaning": "Bertemu"}, {"id": 62, "kanji": "休みます", "reading": "やすみます", "meaning": "Libur, istirahat"}, {"id": 63, "kanji": "日本", "reading": "にほん", "meaning": "Jepang"}, {"id": 64, "kanji": "東京", "reading": "とうきょう", "meaning": "Tokyo"}, {"id": 65, "kanji": "私", "reading": "わたし", "meaning": "Saya"}, {"id": 66, "kanji": "父", "reading": "ちち", "meaning": "Ayah"}, {"id": 67, "kanji": "母", "reading": "はは", "meaning": "Ibu"}, {"id": 68, "kanji": "子供", "reading": "こども", "meaning": "Anak"}, {"id": 69, "kanji": "男", "reading": "おとこ", "meaning": "Laki-laki"}, {"id": 70, "kanji": "女", "reading": "おんな", "meaning": "Perempuan"}, {"id": 71, "kanji": "人", "reading": "ひと", "meaning": "Orang"}, {"id": 72, "kanji": "お父さん", "reading": "おとうさん", "meaning": "Ayah (orang lain)"}, {"id": 73, "kanji": "お母さん", "reading": "おかあさん", "meaning": "Ibu (orang lain)"}, {"id": 74, "kanji": "何人", "reading": "なんにん", "meaning": "Berapa orang?"}, {"id": 75, "kanji": "国", "reading": "くに", "meaning": "Negara"}, {"id": 76, "kanji": "外国", "reading": "がいこく", "meaning": "Luar negeri"}, {"id": 77, "kanji": "~語", "reading": "~ご", "meaning": "~ Bahasa"}, {"id": 78, "kanji": "日本語", "reading": "にほんご", "meaning": "Bahasa Jepang"}, {"id": 79, "kanji": "英語", "reading": "えいご", "meaning": "Bahasa Inggris"}, {"id": 80, "kanji": "中国語", "reading": "ちゅうごくご", "meaning": "Bahasa China"}, {"id": 81, "kanji": "~人", "reading": "~じん/~にん", "meaning": "~ orang"}, {"id": 82, "kanji": "日本人", "reading": "にほんじん", "meaning": "Orang Jepang"}, {"id": 83, "kanji": "好き", "reading": "すき", "meaning": "Suka"}, {"id": 84, "kanji": "本", "reading": "ほん", "meaning": "Buku"}, {"id": 85, "kanji": "読書", "reading": "どくしょ", "meaning": "Bacaan"}, {"id": 86, "kanji": "何", "reading": "なに", "meaning": "Apa?"}, {"id": 87, "kanji": "春", "reading": "はる", "meaning": "Musim semi"}, {"id": 88, "kanji": "夏", "reading": "なつ", "meaning": "Musim panas"}, {"id": 89, "kanji": "秋", "reading": "あき", "meaning": "Musim gugur"}, {"id": 90, "kanji": "冬", "reading": "ふゆ", "meaning": "Musim dingin"}, {"id": 91, "kanji": "今", "reading": "いま", "meaning": "Sekarang"}, {"id": 92, "kanji": "花", "reading": "はな", "meaning": "Bunga"}, {"id": 93, "kanji": "海", "reading": "うみ", "meaning": "Laut"}, {"id": 94, "kanji": "山", "reading": "やま", "meaning": "Gunung"}, {"id": 95, "kanji": "川", "reading": "かわ", "meaning": "Sungai"}, {"id": 96, "kanji": "今日", "reading": "きょう", "meaning": "Hari ini"}, {"id": 97, "kanji": "天気", "reading": "てんき", "meaning": "Cuaca"}, {"id": 98, "kanji": "晴れ", "reading": "はれ", "meaning": "Cerah"}, {"id": 99, "kanji": "雨", "reading": "あめ", "meaning": "Hujan"}, {"id": 100, "kanji": "雪", "reading": "ゆき", "meaning": "Salju"}, {"id": 101, "kanji": "雲", "reading": "くも", "meaning": "Mendung"}, {"id": 102, "kanji": "風", "reading": "かぜ", "meaning": "Angin"}, {"id": 103, "kanji": "空", "reading": "そら", "meaning": "Langit"}, {"id": 104, "kanji": "町", "reading": "まち", "meaning": "Kota"}, {"id": 105, "kanji": "店", "reading": "みせ", "meaning": "Toko"}, {"id": 106, "kanji": "人気", "reading": "にんき", "meaning": "Popularitas, ketenaran"}, {"id": 107, "kanji": "多い", "reading": "おおい", "meaning": "Banyak"}, {"id": 108, "kanji": "少ない", "reading": "すくない", "meaning": "Sedikit"}, {"id": 109, "kanji": "高い", "reading": "たかい", "meaning": "Mahal"}, {"id": 110, "kanji": "安い", "reading": "やすい", "meaning": "Murah"}, {"id": 111, "kanji": "広い", "reading": "ひろい", "meaning": "Luas"}, {"id": 112, "kanji": "道", "reading": "みち", "meaning": "Jalan"}, {"id": 113, "kanji": "通り", "reading": "とおり", "meaning": "Jalan"}, {"id": 114, "kanji": "右", "reading": "みぎ", "meaning": "Kanan"}, {"id": 115, "kanji": "左", "reading": "ひだり", "meaning": "Kiri"}, {"id": 116, "kanji": "一つ", "reading": "ひとつ", "meaning": "Satu buah"}, {"id": 117, "kanji": "二つ", "reading": "ふたつ", "meaning": "Dua buah"}, {"id": 118, "kanji": "赤い", "reading": "あかい", "meaning": "Merah"}, {"id": 119, "kanji": "青い", "reading": "あおい", "meaning": "Biru"}, {"id": 120, "kanji": "黒い", "reading": "くろい", "meaning": "Hitam"}, {"id": 121, "kanji": "白い", "reading": "しろい", "meaning": "Putih"}, {"id": 122, "kanji": "時間", "reading": "じかん", "meaning": "Waktu"}, {"id": 123, "kanji": "場所", "reading": "ばしょ", "meaning": "Tempat"}, {"id": 124, "kanji": "駅", "reading": "えき", "meaning": "Stasiun"}, {"id": 125, "kanji": "日", "reading": "ひ", "meaning": "Matahari"}, {"id": 126, "kanji": "出かけます", "reading": "でかけます", "meaning": "Meninggalkan rumah"}, {"id": 127, "kanji": "待ちます", "reading": "まちます", "meaning": "Menunggu"}, {"id": 128, "kanji": "止まります", "reading": "とまります", "meaning": "Berhenti"}, {"id": 129, "kanji": "食事", "reading": "しょくじ", "meaning": "Makan bersama"}, {"id": 130, "kanji": "仕事", "reading": "しごと", "meaning": "Pekerjaan"}, {"id": 131, "kanji": "前", "reading": "まえ", "meaning": "Sebelum"}, {"id": 132, "kanji": "後", "reading": "あと", "meaning": "Setelah"}, {"id": 133, "kanji": "朝", "reading": "あさ", "meaning": "Pagi"}, {"id": 134, "kanji": "昼", "reading": "ひる", "meaning": "Siang"}, {"id": 135, "kanji": "夜", "reading": "よる", "meaning": "Malam"}, {"id": 136, "kanji": "乗ります", "reading": "のります", "meaning": "Naik"}, {"id": 137, "kanji": "学校", "reading": "がっこう", "meaning": "Sekolahan"}, {"id": 138, "kanji": "小学校", "reading": "しょうがっこう", "meaning": "SD"}, {"id": 139, "kanji": "中学校", "reading": "ちゅうがっこう", "meaning": "SMP"}, {"id": 140, "kanji": "高校", "reading": "こうこう", "meaning": "SMA"}, {"id": 141, "kanji": "大学", "reading": "だいがく", "meaning": "Universitas"}, {"id": 142, "kanji": "先生", "reading": "せんせい", "meaning": "Guru"}, {"id": 143, "kanji": "学生", "reading": "がくせい", "meaning": "Murid, siswa"}, {"id": 144, "kanji": "~年生", "reading": "~ねんせい", "meaning": "Kelas ~"}, {"id": 145, "kanji": "勉強", "reading": "べんきょう", "meaning": "Pelajaran"}, {"id": 146, "kanji": "文化", "reading": "ぶんか", "meaning": "Kebudayaan"}, {"id": 147, "kanji": "音楽", "reading": "おんがく", "meaning": "Musik"}, {"id": 148, "kanji": "旅行", "reading": "りょこう", "meaning": "Wisata"}, {"id": 149, "kanji": "留学", "reading": "りゅうがく", "meaning": "Belajar di luar negeri"}, {"id": 150, "kanji": "友達", "reading": "ともだち", "meaning": "Teman"}, {"id": 151, "kanji": "楽しい", "reading": "たのしい", "meaning": "Gembira"}, {"id": 152, "kanji": "週", "reading": "しゅう", "meaning": "Minggu"}, {"id": 153, "kanji": "~回", "reading": "~かい", "meaning": "~ kali"}, {"id": 154, "kanji": "食べ物", "reading": "たべもの", "meaning": "Makanan"}, {"id": 155, "kanji": "飲物", "reading": "のみもの", "meaning": "Minuman"}, {"id": 156, "kanji": "お茶", "reading": "おちゃ", "meaning": "Teh hijau"}, {"id": 157, "kanji": "お酒", "reading": "おさけ", "meaning": "Sake"}, {"id": 158, "kanji": "作ります", "reading": "つくります", "meaning": "Membuat"}, {"id": 159, "kanji": "持っていきます", "reading": "もっていきます", "meaning": "Membawa pergi"}, {"id": 160, "kanji": "お願いします", "reading": "おねがいします", "meaning": "Tolong"}, {"id": 161, "kanji": "料理", "reading": "りょうり", "meaning": "Masakan"}, {"id": 162, "kanji": "味", "reading": "あじ", "meaning": "Rasa"}, {"id": 163, "kanji": "色", "reading": "いろ", "meaning": "Warna"}, {"id": 164, "kanji": "野菜", "reading": "やさい", "meaning": "Sayuran"}, {"id": 165, "kanji": "少し", "reading": "すこし", "meaning": "Sedikit"}, {"id": 166, "kanji": "中", "reading": "なか", "meaning": "Dalam"}, {"id": 167, "kanji": "入っています", "reading": "はいっています", "meaning": "Masuk"}, {"id": 168, "kanji": "会社", "reading": "かいしゃ", "meaning": "Perusahaan"}, {"id": 169, "kanji": "本社", "reading": "ほんしゃ", "meaning": "Kantor pusat"}, {"id": 170, "kanji": "支社", "reading": "ししゃ", "meaning": "Kantor cabang"}, {"id": 171, "kanji": "出張", "reading": "しゅっちょう", "meaning": "Dinas luar kota"}, {"id": 172, "kanji": "空港", "reading": "くうこう", "meaning": "Bandara"}, {"id": 173, "kanji": "出発", "reading": "しゅっぱつ", "meaning": "Keberangkatan"}, {"id": 174, "kanji": "到着", "reading": "とうちゃく", "meaning": "Kedatangan"}, {"id": 175, "kanji": "午前", "reading": "ごぜん", "meaning": "AM"}, {"id": 176, "kanji": "午後", "reading": "ごご", "meaning": "PM"}, {"id": 177, "kanji": "自分", "reading": "じぶん", "meaning": "Sendiri"}, {"id": 178, "kanji": "電話", "reading": "でんわ", "meaning": "Telepon"}, {"id": 179, "kanji": "電気", "reading": "でんき", "meaning": "Listrik"}, {"id": 180, "kanji": "電車", "reading": "でんしゃ", "meaning": "Kereta"}, {"id": 181, "kanji": "車", "reading": "くるま", "meaning": "Mobil"}, {"id": 182, "kanji": "送ります", "reading": "おくります", "meaning": "Mengirim"}, {"id": 183, "kanji": "使います", "reading": "つかいます", "meaning": "Menggunakan"}, {"id": 184, "kanji": "借ります", "reading": "かります", "meaning": "Meminjam"}, {"id": 185, "kanji": "体", "reading": "からだ", "meaning": "Badan"}, {"id": 186, "kanji": "頭", "reading": "あたま", "meaning": "Kepala"}, {"id": 187, "kanji": "目", "reading": "め", "meaning": "Mata"}, {"id": 188, "kanji": "口", "reading": "くち", "meaning": "Mulut"}, {"id": 189, "kanji": "耳", "reading": "みみ", "meaning": "Telinga"}, {"id": 190, "kanji": "手", "reading": "て", "meaning": "Tangan"}, {"id": 191, "kanji": "足", "reading": "あし", "meaning": "Kaki"}, {"id": 192, "kanji": "上", "reading": "うえ", "meaning": "Atas"}, {"id": 193, "kanji": "下", "reading": "した", "meaning": "Bawah"}, {"id": 194, "kanji": "毎~", "reading": "まい~", "meaning": "Setiap ~"}, {"id": 195, "kanji": "毎朝", "reading": "まいあさ", "meaning": "Setiap pagi"}, {"id": 196, "kanji": "毎日", "reading": "まいにち", "meaning": "Setiap hari"}, {"id": 197, "kanji": "週末", "reading": "しゅうまつ", "meaning": "Akhir pekan"}, {"id": 198, "kanji": "元気", "reading": "げんき", "meaning": "Sehat"}, {"id": 199, "kanji": "外", "reading": "そと", "meaning": "Luar"}, {"id": 200, "kanji": "起きます", "reading": "おきます", "meaning": "Bangun tidur"}, {"id": 201, "kanji": "歩きます", "reading": "あるきます", "meaning": "Berjalan"}, {"id": 202, "kanji": "走ります", "reading": "はしります", "meaning": "Berlari"}, {"id": 203, "kanji": "泳ぎます", "reading": "およぎます", "meaning": "Berenang"}, {"id": 204, "kanji": "お祝い", "reading": "おいわい", "meaning": "Perayaan"}, {"id": 205, "kanji": "誕生日", "reading": "たんじょうび", "meaning": "Ulang tahun"}, {"id": 206, "kanji": "結婚", "reading": "けっこん", "meaning": "Pernikahan"}, {"id": 207, "kanji": "絵", "reading": "え", "meaning": "Gambar, lukisan"}, {"id": 208, "kanji": "写真", "reading": "しゃしん", "meaning": "Foto"}, {"id": 209, "kanji": "時計", "reading": "とけい", "meaning": "Jam"}, {"id": 210, "kanji": "着ます", "reading": "きます", "meaning": "Memakai pakaian"}, {"id": 211, "kanji": "先~", "reading": "せん~", "meaning": "~ lalu"}, {"id": 212, "kanji": "先週", "reading": "せんしゅう", "meaning": "Minggu lalu"}, {"id": 213, "kanji": "今月", "reading": "こんげつ", "meaning": "Bulan ini"}, {"id": 214, "kanji": "来年", "reading": "らいねん", "meaning": "Tahun depan"}, {"id": 215, "kanji": "今年", "reading": "ことし", "meaning": "Tahun ini"}, {"id": 216, "kanji": "去年", "reading": "きょねん", "meaning": "Tahun lalu"}, {"id": 217, "kanji": "家", "reading": "いえ", "meaning": "Rumah"}, {"id": 218, "kanji": "思います", "reading": "おもいます", "meaning": "Mengira"}, {"id": 219, "kanji": "自己紹介", "reading": "じこしょうかい", "meaning": "Perkenalan"}, {"id": 220, "kanji": "名前", "reading": "なまえ", "meaning": "Nama"}, {"id": 221, "kanji": "意味", "reading": "いみ", "meaning": "Arti"}, {"id": 222, "kanji": "本屋", "reading": "ほんや", "meaning": "Toko buku"}, {"id": 223, "kanji": "近く", "reading": "ちかく", "meaning": "Dekat"}, {"id": 224, "kanji": "住みます", "reading": "すみます", "meaning": "Tinggal"}, {"id": 225, "kanji": "働きます", "reading": "はたらきます", "meaning": "Bekerja"}, {"id": 226, "kanji": "~番目", "reading": "~ばんめ", "meaning": "Urutan yang ~"}, {"id": 227, "kanji": "兄", "reading": "あに", "meaning": "Kakak laki-laki (sendiri)"}, {"id": 228, "kanji": "お兄さん", "reading": "おにいさん", "meaning": "Kakak laki-laki (orang lain)"}, {"id": 229, "kanji": "姉", "reading": "あね", "meaning": "Kakak perempuan (sendiri)"}, {"id": 230, "kanji": "お姉さん", "reading": "おねえさん", "meaning": "Kakak perempuan (orang lain)"}, {"id": 231, "kanji": "弟", "reading": "おとうと", "meaning": "Adik laki-laki (sendiri)"}, {"id": 232, "kanji": "妹", "reading": "いもうと", "meaning": "Adik perempuan (sendiri)"}, {"id": 233, "kanji": "家族", "reading": "かぞく", "meaning": "Keluarga"}, {"id": 234, "kanji": "長い", "reading": "ながい", "meaning": "Panjang"}, {"id": 235, "kanji": "短い", "reading": "みじかい", "meaning": "Pendek"}, {"id": 236, "kanji": "低い", "reading": "ひくい", "meaning": "Rendah"}, {"id": 237, "kanji": "上手", "reading": "じょうず", "meaning": "Pandai"}, {"id": 238, "kanji": "歌", "reading": "うた", "meaning": "Lagu"}, {"id": 239, "kanji": "歌います", "reading": "うたいます", "meaning": "Menyanyi"}, {"id": 240, "kanji": "客", "reading": "きゃく", "meaning": "Tamu"}, {"id": 241, "kanji": "注文", "reading": "ちゅうもん", "meaning": "Pesanan"}, {"id": 242, "kanji": "洋食", "reading": "ようしょく", "meaning": "Makanan barat"}, {"id": 243, "kanji": "和食", "reading": "わしょく", "meaning": "Makanan Jepang"}, {"id": 244, "kanji": "牛肉", "reading": "ぎゅうにく", "meaning": "Daging sapi"}, {"id": 245, "kanji": "地方", "reading": "ちほう", "meaning": "Daerah, wilayah"}, {"id": 246, "kanji": "有名", "reading": "ゆうめい", "meaning": "Terkenal"}, {"id": 247, "kanji": "生", "reading": "なま", "meaning": "Mentah"}, {"id": 248, "kanji": "冷たい", "reading": "つめたい", "meaning": "Dingin (benda)"}, {"id": 249, "kanji": "ご飯", "reading": "ごはん", "meaning": "Nasi"}, {"id": 250, "kanji": "塩", "reading": "しお", "meaning": "Garam"}, {"id": 251, "kanji": "全部", "reading": "ぜんぶ", "meaning": "Semua"}, {"id": 252, "kanji": "~方", "reading": "~かた", "meaning": "Cara ~"}, {"id": 253, "kanji": "食べ方", "reading": "たべかた", "meaning": "Cara makan"}, {"id": 254, "kanji": "熱い", "reading": "あつい", "meaning": "Panas (benda)"}, {"id": 255, "kanji": "苦手", "reading": "にがて", "meaning": "Susah, berat, tidak begitu suka"}, {"id": 256, "kanji": "入れます", "reading": "いれます", "meaning": "Memasukkan"}, {"id": 257, "kanji": "木", "reading": "き", "meaning": "Pohon"}, {"id": 258, "kanji": "森", "reading": "もり", "meaning": "Hutan"}, {"id": 259, "kanji": "島", "reading": "しま", "meaning": "Pulau"}, {"id": 260, "kanji": "自然", "reading": "しぜん", "meaning": "Alam"}, {"id": 261, "kanji": "船", "reading": "ふね", "meaning": "Kapal"}, {"id": 262, "kanji": "暑い", "reading": "あつい", "meaning": "Panas (cuaca)"}, {"id": 263, "kanji": "帰ります", "reading": "かえります", "meaning": "Pulang"}, {"id": 264, "kanji": "予約します", "reading": "よやくします", "meaning": "Memesan"}, {"id": 265, "kanji": "運転します", "reading": "うんてんします", "meaning": "Menyetir"}, {"id": 266, "kanji": "~中", "reading": "~ちゅう / ~じゅう", "meaning": "Sedang/dalam ~"}, {"id": 267, "kanji": "旅行中", "reading": "りょこうちゅう", "meaning": "Sedang wisata"}, {"id": 268, "kanji": "観光地", "reading": "かんこうち", "meaning": "Tempat wisata"}, {"id": 269, "kanji": "女性", "reading": "じょせい", "meaning": "Wanita"}, {"id": 270, "kanji": "男性", "reading": "だんせい", "meaning": "Pria"}, {"id": 271, "kanji": "動物", "reading": "どうぶつ", "meaning": "Hewan"}, {"id": 272, "kanji": "空気", "reading": "くうき", "meaning": "Udara"}, {"id": 273, "kanji": "料金", "reading": "りょうきん", "meaning": "Biaya / tarif"}, {"id": 274, "kanji": "無料", "reading": "むりょう", "meaning": "Gratis"}, {"id": 275, "kanji": "明るい", "reading": "あかるい", "meaning": "Terang"}, {"id": 276, "kanji": "便利", "reading": "べんり", "meaning": "Praktis"}, {"id": 277, "kanji": "一年中", "reading": "いちねんじゅう", "meaning": "Dalam satu tahun"}, {"id": 278, "kanji": "受付", "reading": "うけつけ", "meaning": "Penerima tamu"}, {"id": 279, "kanji": "広場", "reading": "ひろば", "meaning": "Lapangan"}, {"id": 280, "kanji": "問題", "reading": "もんだい", "meaning": "Soal, masalah"}, {"id": 281, "kanji": "同じ", "reading": "おなじ", "meaning": "Sama"}, {"id": 282, "kanji": "集まります", "reading": "あつまります", "meaning": "Berkumpul"}, {"id": 283, "kanji": "始まります", "reading": "はじまります", "meaning": "Mulai"}, {"id": 284, "kanji": "終わります", "reading": "おわります", "meaning": "Selesai"}, {"id": 285, "kanji": "中止します", "reading": "ちゅうしします", "meaning": "Membatalkan"}, {"id": 286, "kanji": "教えます", "reading": "おしえます", "meaning": "Memberitahu"}, {"id": 287, "kanji": "祭り", "reading": "まつり", "meaning": "Perayaan"}, {"id": 288, "kanji": "日本祭り", "reading": "にほんまつり", "meaning": "Perayaan Jepang"}, {"id": 289, "kanji": "会場", "reading": "かいじょう", "meaning": "Ruang pertemuan"}, {"id": 290, "kanji": "入場料", "reading": "にゅうじょうりょう", "meaning": "Tarif masuk"}, {"id": 291, "kanji": "参加者", "reading": "さんかしゃ", "meaning": "Peserta"}, {"id": 292, "kanji": "急ぎます", "reading": "いそぎます", "meaning": "Buru-buru"}, {"id": 293, "kanji": "決めます", "reading": "きめます", "meaning": "Menentukan"}, {"id": 294, "kanji": "知ります", "reading": "しります", "meaning": "Kenal, tahu"}, {"id": 295, "kanji": "正月", "reading": "しょうがつ", "meaning": "Tahun baru"}, {"id": 296, "kanji": "年末", "reading": "ねんまつ", "meaning": "Akhir tahun"}, {"id": 297, "kanji": "年始", "reading": "ねんし", "meaning": "Awal tahun"}, {"id": 298, "kanji": "親", "reading": "おや", "meaning": "Orang tua"}, {"id": 299, "kanji": "忙しい", "reading": "いそがしい", "meaning": "Sibuk"}, {"id": 300, "kanji": "特別", "reading": "とくべつ", "meaning": "Istimewa, spesial"}, {"id": 301, "kanji": "帰国", "reading": "きこく", "meaning": "Pulang ke negara"}, {"id": 302, "kanji": "喜びます", "reading": "よろこびます", "meaning": "Merasa senang/gembira"}, {"id": 303, "kanji": "幸せ", "reading": "しあわせ", "meaning": "Bahagia"}, {"id": 304, "kanji": "成長", "reading": "せいちょう", "meaning": "Pertumbuhan, perkembangan"}, {"id": 305, "kanji": "長生き", "reading": "ながいき", "meaning": "Umur panjang, hidup lama"}, {"id": 306, "kanji": "願い事", "reading": "ねがいこと", "meaning": "Keinginan, harapan"}, {"id": 307, "kanji": "合格", "reading": "ごうかく", "meaning": "Lulus"}, {"id": 308, "kanji": "試験", "reading": "しけん", "meaning": "Ujian"}, {"id": 309, "kanji": "大人", "reading": "おとな", "meaning": "Orang dewasa"}, {"id": 310, "kanji": "~式(成人式)", "reading": "~しき(せいじんしき)", "meaning": "Upacara ~ (kedewasaan)"}, {"id": 311, "kanji": "~市(さいたま市)", "reading": "~し(さいたまし)", "meaning": "Kota ~ (Saitama)"}, {"id": 312, "kanji": "商品", "reading": "しょうひん", "meaning": "Barang dagangan"}, {"id": 313, "kanji": "電気製品", "reading": "でんきせいひん", "meaning": "Peralatan listrik"}, {"id": 314, "kanji": "電子レンジ", "reading": "でんしレンジ", "meaning": "Oven / microwave"}, {"id": 315, "kanji": "~機(そうじ機)", "reading": "~き(そうじき)", "meaning": "Mesin ~ (vacuum cleaner)"}, {"id": 316, "kanji": "店員", "reading": "てんいん", "meaning": "Penjaga toko"}, {"id": 317, "kanji": "調子", "reading": "ちょうし", "meaning": "Keadaan, kondisi"}, {"id": 318, "kanji": "悪い", "reading": "わるい", "meaning": "Jelek"}, {"id": 319, "kanji": "動きます", "reading": "うごきます", "meaning": "Bergerak"}, {"id": 320, "kanji": "考えます", "reading": "かんがえます", "meaning": "Berpikir"}, {"id": 321, "kanji": "音", "reading": "おと", "meaning": "Suara"}, {"id": 322, "kanji": "出ます", "reading": "でます", "meaning": "Keluar"}, {"id": 323, "kanji": "機能", "reading": "きのう", "meaning": "Fungsi"}, {"id": 324, "kanji": "省エネ", "reading": "しょうエネ", "meaning": "Penghematan energi"}, {"id": 325, "kanji": "日本製", "reading": "にほんせい", "meaning": "Produk/buatan Jepang"}, {"id": 326, "kanji": "重い", "reading": "おもい", "meaning": "Berat"}, {"id": 327, "kanji": "軽い", "reading": "かるい", "meaning": "Ringan"}, {"id": 328, "kanji": "静か", "reading": "しずか", "meaning": "Tenang"}, {"id": 329, "kanji": "早く", "reading": "はやく", "meaning": "Cepat"}, {"id": 330, "kanji": "方(こっちの方)", "reading": "ほう(こっちのほう)", "meaning": "Arah (arah sini)"}, {"id": 331, "kanji": "洗います", "reading": "あらいます", "meaning": "Mencuci"}, {"id": 332, "kanji": "満足します", "reading": "まんぞくします", "meaning": "Puas, merasa puas"}, {"id": 333, "kanji": "京都", "reading": "きょうと", "meaning": "Kyoto"}, {"id": 334, "kanji": "神社", "reading": "じんじゃ", "meaning": "Kuil Shinto"}, {"id": 335, "kanji": "お寺", "reading": "おてら", "meaning": "Kuil"}, {"id": 336, "kanji": "仏教", "reading": "ぶっきょう", "meaning": "Agama Buddha"}, {"id": 337, "kanji": "歴史", "reading": "れきし", "meaning": "Sejarah"}, {"id": 338, "kanji": "世界", "reading": "せかい", "meaning": "Dunia"}, {"id": 339, "kanji": "中心", "reading": "ちゅうしん", "meaning": "Pusat"}, {"id": 340, "kanji": "~世紀(8世紀)", "reading": "~せいき(はっせいき)", "meaning": "Abad ~"}, {"id": 341, "kanji": "~的", "reading": "~てき", "meaning": "Berbau / ke-an"}, {"id": 342, "kanji": "日本的", "reading": "にほんてき", "meaning": "Khas Jepang"}, {"id": 343, "kanji": "歴史的", "reading": "れきしてき", "meaning": "Bersejarah"}, {"id": 344, "kanji": "飲食", "reading": "いんしょく", "meaning": "Makan minum"}, {"id": 345, "kanji": "禁止", "reading": "きんし", "meaning": "Larangan"}, {"id": 346, "kanji": "説明", "reading": "せつめい", "meaning": "Penjelasan"}, {"id": 347, "kanji": "道具", "reading": "どうぐ", "meaning": "Peralatan"}, {"id": 348, "kanji": "博物館", "reading": "はくぶつかん", "meaning": "Museum"}, {"id": 349, "kanji": "必要", "reading": "ひつよう", "meaning": "Keperluan, kebutuhan"}, {"id": 350, "kanji": "~階(2階)", "reading": "~かい(にかい)", "meaning": "Lantai ~ (lantai 2)"}, {"id": 351, "kanji": "油", "reading": "あぶら", "meaning": "Minyak, oli"}, {"id": 352, "kanji": "紙", "reading": "かみ", "meaning": "Kertas"}, {"id": 353, "kanji": "温度", "reading": "おんど", "meaning": "Suhu, derajat"}, {"id": 354, "kanji": "活動", "reading": "かつどう", "meaning": "Kegiatan, aktivitas"}, {"id": 355, "kanji": "会議室", "reading": "かいぎしつ", "meaning": "Ruang rapat"}, {"id": 356, "kanji": "寒い", "reading": "さむい", "meaning": "Dingin (suhu)"}, {"id": 357, "kanji": "出します", "reading": "だします", "meaning": "Mengeluarkan, mengirim (surat)"}, {"id": 358, "kanji": "~度(28度)", "reading": "~ど(にじゅうはちど)", "meaning": "~ derajat (28 derajat)"}, {"id": 359, "kanji": "~点(100点)", "reading": "~てん(100てん)", "meaning": "Nilai ~ (nilai 100)"}, {"id": 360, "kanji": "服", "reading": "ふく", "meaning": "Baju, pakaian"}, {"id": 361, "kanji": "自転車", "reading": "じてんしゃ", "meaning": "Sepeda"}, {"id": 362, "kanji": "自動車", "reading": "じどうしゃ", "meaning": "Mobil"}, {"id": 363, "kanji": "売ります", "reading": "うります", "meaning": "Menjual"}, {"id": 364, "kanji": "貸します", "reading": "かします", "meaning": "Meminjamkan"}, {"id": 365, "kanji": "返します", "reading": "かえします", "meaning": "Mengembalikan"}, {"id": 366, "kanji": "変わります", "reading": "かわります", "meaning": "Mengganti / berubah"}, {"id": 367, "kanji": "~用", "reading": "~よう", "meaning": "Urusan, keperluan ~"}, {"id": 368, "kanji": "子供用", "reading": "こどもよう", "meaning": "Untuk anak"}, {"id": 369, "kanji": "人生", "reading": "じんせい", "meaning": "Kehidupan"}, {"id": 370, "kanji": "歌手", "reading": "かしゅ", "meaning": "Penyanyi"}, {"id": 371, "kanji": "選手", "reading": "せんしゅ", "meaning": "Atlet, pemain"}, {"id": 372, "kanji": "画家", "reading": "がか", "meaning": "Pelukis"}, {"id": 373, "kanji": "作家", "reading": "さっか", "meaning": "Pengarang"}, {"id": 374, "kanji": "入学", "reading": "にゅうがく", "meaning": "Masuk sekolah"}, {"id": 375, "kanji": "卒業", "reading": "そつぎょう", "meaning": "Lulus"}, {"id": 376, "kanji": "病気", "reading": "びょうき", "meaning": "Sakit"}, {"id": 377, "kanji": "若い", "reading": "わかい", "meaning": "Muda"}, {"id": 378, "kanji": "生まれます", "reading": "うまれます", "meaning": "Lahir"}, {"id": 379, "kanji": "思い出", "reading": "おもいで", "meaning": "Kenangan"}, {"id": 380, "kanji": "生活", "reading": "せいかつ", "meaning": "Kehidupan"}, {"id": 381, "kanji": "映画", "reading": "えいが", "meaning": "Film"}, {"id": 382, "kanji": "夫", "reading": "おっと", "meaning": "Suami (sendiri)"}, {"id": 383, "kanji": "妻", "reading": "つま", "meaning": "Istri (sendiri)"}, {"id": 384, "kanji": "両親", "reading": "りょうしん", "meaning": "Orang tua"}, {"id": 385, "kanji": "不便", "reading": "ふべん", "meaning": "Tidak praktis"}, {"id": 386, "kanji": "選びます", "reading": "えらびます", "meaning": "Memilih"}, {"id": 387, "kanji": "寝ます", "reading": "ねます", "meaning": "Tidur"}, {"id": 388, "kanji": "サッカー場", "reading": "サッカーじょう", "meaning": "Lapangan sepak bola"}, {"id": 389, "kanji": "試合", "reading": "しあい", "meaning": "Pertandingan"}, {"id": 390, "kanji": "日曜日", "reading": "にちようび", "meaning": "Minggu"}, {"id": 391, "kanji": "強い", "reading": "つよい", "meaning": "Kuat"}, {"id": 392, "kanji": "弱い", "reading": "よわい", "meaning": "Lemah"}, {"id": 393, "kanji": "勝ちます", "reading": "かちます", "meaning": "Menang"}, {"id": 394, "kanji": "負けます", "reading": "まけます", "meaning": "Kalah"}, {"id": 395, "kanji": "~対~(2対1)", "reading": "~たい~(にたいいち)", "meaning": "~ lawan ~ (2 lawan 1)"}, {"id": 396, "kanji": "庭", "reading": "にわ", "meaning": "Halaman"}, {"id": 397, "kanji": "公園", "reading": "こうえん", "meaning": "Taman"}, {"id": 398, "kanji": "病院", "reading": "びょういん", "meaning": "Rumah sakit"}, {"id": 399, "kanji": "交通", "reading": "こうつう", "meaning": "Lalu lintas"}, {"id": 400, "kanji": "通勤", "reading": "つうきん", "meaning": "Perjalanan ke kantor"}, {"id": 401, "kanji": "安全", "reading": "あんぜん", "meaning": "Keselamatan"}, {"id": 402, "kanji": "危ない", "reading": "あぶない", "meaning": "Bahaya"}, {"id": 403, "kanji": "遠い", "reading": "とおい", "meaning": "Jauh"}, {"id": 404, "kanji": "努めます", "reading": "つとめます", "meaning": "Bekerja"}, {"id": 405, "kanji": "~以上(2時間以上)", "reading": "~いじょう(にじかんいじょう)", "meaning": "~ lebih (2 jam lebih)"}, {"id": 406, "kanji": "~以下(6万円以下)", "reading": "~いか(ろくまんえんいか)", "meaning": "~ kurang (kurang dari 6 man yen)"}, {"id": 407, "kanji": "海外", "reading": "かいがい", "meaning": "Luar negeri"}, {"id": 408, "kanji": "食生活", "reading": "しょくせいかつ", "meaning": "Susunan makanan"}, {"id": 409, "kanji": "健康", "reading": "けんこう", "meaning": "Kesehatan"}, {"id": 410, "kanji": "家庭料理", "reading": "かていりょうり", "meaning": "Masakan rumah tangga"}, {"id": 411, "kanji": "材料", "reading": "ざいりょう", "meaning": "Bahan"}, {"id": 412, "kanji": "量", "reading": "りょう", "meaning": "Jumlah, kuantitas, banyaknya"}, {"id": 413, "kanji": "米", "reading": "こめ", "meaning": "Beras"}, {"id": 414, "kanji": "~食", "reading": "~しょく", "meaning": "Makan ~"}, {"id": 415, "kanji": "朝食", "reading": "ちょうしょく", "meaning": "Makan pagi"}, {"id": 416, "kanji": "昼食", "reading": "ちゅうしょく", "meaning": "Makan siang"}, {"id": 417, "kanji": "夕食", "reading": "ゆうしょく", "meaning": "Makan malam"}, {"id": 418, "kanji": "外食", "reading": "がいしょく", "meaning": "Makan di luar"}, {"id": 419, "kanji": "定食", "reading": "ていしょく", "meaning": "Makanan dengan menu tetap"}, {"id": 420, "kanji": "住所", "reading": "じゅうしょ", "meaning": "Alamat"}, {"id": 421, "kanji": "訪問", "reading": "ほうもん", "meaning": "Kunjungan"}, {"id": 422, "kanji": "経験", "reading": "けいけん", "meaning": "Pengalaman"}, {"id": 423, "kanji": "親切", "reading": "しんせつ", "meaning": "Ramah"}, {"id": 424, "kanji": "座ります", "reading": "すわります", "meaning": "Duduk"}, {"id": 425, "kanji": "立ちます", "reading": "たちます", "meaning": "Berdiri"}, {"id": 426, "kanji": "~観(人生観)", "reading": "~かん(じんせいかん)", "meaning": "Pandangan ~ (pandangan hidup)"}, {"id": 427, "kanji": "約~(約6年間)", "reading": "やく~(やくろくねんかん)", "meaning": "Kira-kira, sekitar (sekitar 6 tahun)"}, {"id": 428, "kanji": "計画", "reading": "けいかく", "meaning": "Rencana, program"}, {"id": 429, "kanji": "自信", "reading": "じしん", "meaning": "Percaya diri"}, {"id": 430, "kanji": "方法", "reading": "ほうほう", "meaning": "Cara"}, {"id": 431, "kanji": "目的", "reading": "もくてき", "meaning": "Tujuan"}, {"id": 432, "kanji": "難しい", "reading": "むずかしい", "meaning": "Sulit"}, {"id": 433, "kanji": "通じます", "reading": "つうじます", "meaning": "Mengalirkan, menguasai, berhubungan"}, {"id": 434, "kanji": "習います", "reading": "ならいます", "meaning": "Belajar kepada"}, {"id": 435, "kanji": "学びます", "reading": "まなびます", "meaning": "Belajar"}, {"id": 436, "kanji": "~級", "reading": "~きゅう", "meaning": "Kelas, tingkat ~"}, {"id": 437, "kanji": "初級", "reading": "しょきゅう", "meaning": "Kelas dasar"}, {"id": 438, "kanji": "中級", "reading": "ちゅうきゅう", "meaning": "Kelas menengah"}, {"id": 439, "kanji": "上級", "reading": "じょうきゅう", "meaning": "Kelas atas"}, {"id": 440, "kanji": "相手", "reading": "あいて", "meaning": "Pasangan, lawan"}, {"id": 441, "kanji": "気持ち", "reading": "きもち", "meaning": "Perasaan enak"}, {"id": 442, "kanji": "恋人", "reading": "こいびと", "meaning": "Pacar"}, {"id": 443, "kanji": "出会い", "reading": "であい", "meaning": "Pertemuan"}, {"id": 444, "kanji": "最近", "reading": "さいきん", "meaning": "Akhir-akhir ini"}, {"id": 445, "kanji": "最高", "reading": "さいこう", "meaning": "Teratas, tertinggi"}, {"id": 446, "kanji": "出席", "reading": "しゅっせき", "meaning": "Kehadiran"}, {"id": 447, "kanji": "招待", "reading": "しょうたい", "meaning": "Undangan"}, {"id": 448, "kanji": "~合う(知り合う)", "reading": "~あう(しりあう)", "meaning": "Cocok ~ (kenal mengenal)"}, {"id": 449, "kanji": "社会人", "reading": "しゃかいじん", "meaning": "Anggota masyarakat"}, {"id": 450, "kanji": "職場", "reading": "しょくば", "meaning": "Tempat kerja"}, {"id": 451, "kanji": "給料", "reading": "きゅうりょう", "meaning": "Gaji"}, {"id": 452, "kanji": "人間関係", "reading": "にんげんかんけい", "meaning": "Hubungan antar manusia"}, {"id": 453, "kanji": "親友", "reading": "しんゆう", "meaning": "Teman karib"}, {"id": 454, "kanji": "恋愛", "reading": "れんあい", "meaning": "Percintaan, asmara"}, {"id": 455, "kanji": "相談", "reading": "そうだん", "meaning": "Musyawarah"}, {"id": 456, "kanji": "心", "reading": "こころ", "meaning": "Hati"}, {"id": 457, "kanji": "心配", "reading": "しんぱい", "meaning": "Khawatir"}, {"id": 458, "kanji": "不安", "reading": "ふあん", "meaning": "Kegelisahan, kekhawatiran"}, {"id": 459, "kanji": "お客様", "reading": "おきゃくさま", "meaning": "Tamu"}, {"id": 460, "kanji": "手続き", "reading": "てつづき", "meaning": "Prosedur"}, {"id": 461, "kanji": "飛行機", "reading": "ひこうき", "meaning": "Pesawat terbang"}, {"id": 462, "kanji": "変更", "reading": "へんこう", "meaning": "Perubahan"}, {"id": 463, "kanji": "予定", "reading": "よてい", "meaning": "Rencana"}, {"id": 464, "kanji": "利用", "reading": "りよう", "meaning": "Penggunaan, pemakaian"}, {"id": 465, "kanji": "忘れ物", "reading": "わすれもの", "meaning": "Benda yang tertinggal"}, {"id": 466, "kanji": "助けます", "reading": "たすけます", "meaning": "Menolong"}, {"id": 467, "kanji": "~航空(JF航空)", "reading": "~こうくう(JFこうくう)", "meaning": "Penerbangan ~ (penerbangan JF)"}, {"id": 468, "kanji": "~便(115便)", "reading": "~びん(いちいちごびん)", "meaning": "Penerbangan, pos (pos 115)"}, {"id": 469, "kanji": "体力", "reading": "たいりょく", "meaning": "Kekuatan"}, {"id": 470, "kanji": "協力", "reading": "きょうりょく", "meaning": "Kerjasama"}, {"id": 471, "kanji": "担当", "reading": "たんとう", "meaning": "Petugas"}, {"id": 472, "kanji": "報告", "reading": "ほうこく", "meaning": "Melapor"}, {"id": 473, "kanji": "連絡", "reading": "れんらく", "meaning": "Menghubungi"}, {"id": 474, "kanji": "募集", "reading": "ぼしゅう", "meaning": "Penerimaan, perekrutan"}, {"id": 475, "kanji": "輸出", "reading": "ゆしゅつ", "meaning": "Ekspor"}, {"id": 476, "kanji": "輸入", "reading": "ゆにゅう", "meaning": "Impor"}, {"id": 477, "kanji": "会話", "reading": "かいわ", "meaning": "Percakapan"}, {"id": 478, "kanji": "形", "reading": "かたち", "meaning": "Bentuk"}, {"id": 479, "kanji": "漢字", "reading": "かんじ", "meaning": "Kanji"}, {"id": 480, "kanji": "答え", "reading": "こたえ", "meaning": "Jawaban"}, {"id": 481, "kanji": "質問", "reading": "しつもん", "meaning": "Pertanyaan"}, {"id": 482, "kanji": "正しい", "reading": "ただしい", "meaning": "Benar"}, {"id": 483, "kanji": "読解", "reading": "どっかい", "meaning": "Bacaan"}, {"id": 484, "kanji": "表現", "reading": "ひょうげん", "meaning": "Pengucapan"}, {"id": 485, "kanji": "文", "reading": "ぶん", "meaning": "Kalimat"}, {"id": 486, "kanji": "文型", "reading": "ぶんけい", "meaning": "Pola kalimat"}, {"id": 487, "kanji": "文法", "reading": "ぶんぽう", "meaning": "Tata Bahasa"}, {"id": 488, "kanji": "もう一度", "reading": "もういちど", "meaning": "Sekali lagi"}, {"id": 489, "kanji": "例", "reading": "れい", "meaning": "Contoh"}, {"id": 490, "kanji": "練習", "reading": "れんしゅう", "meaning": "Latihan"}, {"id": 491, "kanji": "~枚", "reading": "~まい", "meaning": "~ lembar"}, {"id": 492, "kanji": "今週", "reading": "こんしゅう", "meaning": "Minggu ini"}, {"id": 493, "kanji": "今度", "reading": "こんど", "meaning": "Lain kali, yang akan datang"}, {"id": 494, "kanji": "横", "reading": "よこ", "meaning": "Sebelah"}, {"id": 495, "kanji": "押します", "reading": "おします", "meaning": "Menekan, mendorong"}, {"id": 496, "kanji": "引きます", "reading": "ひきます", "meaning": "Menarik"}, {"id": 497, "kanji": "温泉", "reading": "おんせん", "meaning": "Pemandian air panas"}, {"id": 498, "kanji": "来週", "reading": "らいしゅう", "meaning": "Minggu depan"}, {"id": 499, "kanji": "犬", "reading": "いぬ", "meaning": "Anjing"}, {"id": 500, "kanji": "夕方", "reading": "ゆうがた", "meaning": "Sore"}, {"id": 501, "kanji": "季節", "reading": "きせつ", "meaning": "Musim"}, {"id": 502, "kanji": "昨日", "reading": "きのう", "meaning": "Kemarin"}, {"id": 503, "kanji": "明日", "reading": "あした", "meaning": "Besok"}, {"id": 504, "kanji": "食堂", "reading": "しょくどう", "meaning": "Kantin"}, {"id": 505, "kanji": "銀行", "reading": "ぎんこう", "meaning": "Bank"}, {"id": 506, "kanji": "受付", "reading": "うけつけ", "meaning": "Resepsionis"}, {"id": 507, "kanji": "門", "reading": "もん", "meaning": "Pintu gerbang"}, {"id": 508, "kanji": "登ります", "reading": "のぼります", "meaning": "Mendaki"}, {"id": 509, "kanji": "教科書", "reading": "きょうかしょ", "meaning": "Buku panduan"}, {"id": 510, "kanji": "教室", "reading": "きょうしつ", "meaning": "Ruang kelas"}, {"id": 511, "kanji": "参加します", "reading": "さんかします", "meaning": "Berpartisipasi"}, {"id": 512, "kanji": "用意します", "reading": "よういします", "meaning": "Menyiapkan"}, {"id": 513, "kanji": "牛肉", "reading": "ぎゅうにく", "meaning": "Daging sapi"}, {"id": 514, "kanji": "豚肉", "reading": "ぶたにく", "meaning": "Daging babi"}, {"id": 515, "kanji": "皿", "reading": "さら", "meaning": "Piring"}, {"id": 516, "kanji": "お湯", "reading": "おゆ", "meaning": "Air panas"}, {"id": 517, "kanji": "調理方法", "reading": "ちょうりほうほう", "meaning": "Cara memasak"}, {"id": 518, "kanji": "甘い", "reading": "あまい", "meaning": "Manis"}, {"id": 519, "kanji": "辛い", "reading": "からい", "meaning": "Pedas"}, {"id": 520, "kanji": "数字", "reading": "すうじ", "meaning": "Angka, bilangan"}, {"id": 521, "kanji": "机", "reading": "つくえ", "meaning": "Meja"}, {"id": 522, "kanji": "都合", "reading": "つごう", "meaning": "Keadaan"}, {"id": 523, "kanji": "用事", "reading": "ようじ", "meaning": "Keperluan"}, {"id": 524, "kanji": "氏名", "reading": "しめい", "meaning": "Nama lengkap"}, {"id": 525, "kanji": "理由", "reading": "りゆう", "meaning": "Alasan"}, {"id": 526, "kanji": "別に", "reading": "べつに", "meaning": "Beda-beda"}, {"id": 527, "kanji": "連絡先", "reading": "れんらくさき", "meaning": "Alamat yang dapat dihubungi"}, {"id": 528, "kanji": "吸います", "reading": "すいます", "meaning": "Menghisap"}, {"id": 529, "kanji": "取ります", "reading": "とります", "meaning": "Mengambil"}, {"id": 530, "kanji": "伝えます", "reading": "つたえます", "meaning": "Menyampaikan"}, {"id": 531, "kanji": "熱", "reading": "ねつ", "meaning": "Demam"}, {"id": 532, "kanji": "薬", "reading": "くすり", "meaning": "Obat"}, {"id": 533, "kanji": "医者", "reading": "いしゃ", "meaning": "Dokter"}, {"id": 534, "kanji": "~才", "reading": "~さい", "meaning": "Bakat ~ / umur ~"}, {"id": 535, "kanji": "眠い", "reading": "ねむい", "meaning": "Ngantuk"}, {"id": 536, "kanji": "記入します", "reading": "きにゅうします", "meaning": "Mengisi di kertas"}, {"id": 537, "kanji": "顔", "reading": "かお", "meaning": "Wajah"}, {"id": 538, "kanji": "泣きます", "reading": "なきます", "meaning": "Menangis"}, {"id": 539, "kanji": "会計", "reading": "かいけい", "meaning": "Pembayaran"}, {"id": 540, "kanji": "電話番号", "reading": "でんわばんごう", "meaning": "Nomor telepon"}, {"id": 541, "kanji": "牛乳", "reading": "ぎゅうにゅう", "meaning": "Susu sapi"}, {"id": 542, "kanji": "禁煙", "reading": "きんえん", "meaning": "Larangan merokok"}, {"id": 543, "kanji": "自由", "reading": "じゆう", "meaning": "Bebas"}, {"id": 544, "kanji": "切ります", "reading": "きります", "meaning": "Memotong"}, {"id": 545, "kanji": "焼きます", "reading": "やきます", "meaning": "Memanggang"}, {"id": 546, "kanji": "旅館", "reading": "りょかん", "meaning": "Penginapan"}, {"id": 547, "kanji": "遊びます", "reading": "あそびます", "meaning": "Bermain"}, {"id": 548, "kanji": "調べます", "reading": "しらべます", "meaning": "Memeriksa"}, {"id": 549, "kanji": "事故", "reading": "じこ", "meaning": "Kecelakaan"}, {"id": 550, "kanji": "故障", "reading": "こしょう", "meaning": "Kerusakan"}, {"id": 551, "kanji": "指定席", "reading": "していせき", "meaning": "Tempat duduk yang ditetapkan"}, {"id": 552, "kanji": "光ります", "reading": "ひかります", "meaning": "Bercahaya, bersinar"}, {"id": 553, "kanji": "お知らせ", "reading": "おしらせ", "meaning": "Pengumuman"}, {"id": 554, "kanji": "水道", "reading": "すいどう", "meaning": "Ledeng"}, {"id": 555, "kanji": "工事", "reading": "こうじ", "meaning": "Konstruksi"}, {"id": 556, "kanji": "場合", "reading": "ばあい", "meaning": "Kesempatan"}, {"id": 557, "kanji": "条件", "reading": "じょうけん", "meaning": "Syarat-syarat, kondisi"}, {"id": 558, "kanji": "開きます", "reading": "ひらきます", "meaning": "Membuka"}, {"id": 559, "kanji": "生産します", "reading": "せいさんします", "meaning": "Memproduksi"}, {"id": 560, "kanji": "体験", "reading": "たいけん", "meaning": "Percobaan"}, {"id": 561, "kanji": "国際交流", "reading": "こくさいこうりゅう", "meaning": "Pertukaran budaya internasional"}, {"id": 562, "kanji": "申し込みます", "reading": "もうしこみます", "meaning": "Melamar (pekerjaan)"}, {"id": 563, "kanji": "昨年", "reading": "さくねん", "meaning": "Tahun lalu"}, {"id": 564, "kanji": "毎年", "reading": "まいとし", "meaning": "Setiap tahun"}, {"id": 565, "kanji": "袋", "reading": "ふくろ", "meaning": "Kantong plastik"}, {"id": 566, "kanji": "店長", "reading": "てんちょう", "meaning": "Manajer toko"}, {"id": 567, "kanji": "全員", "reading": "ぜんいん", "meaning": "Semuanya"}, {"id": 568, "kanji": "習慣", "reading": "しゅうかん", "meaning": "Kebiasaan"}, {"id": 569, "kanji": "普通", "reading": "ふつう", "meaning": "Biasa"}, {"id": 570, "kanji": "暗い", "reading": "くらい", "meaning": "Gelap"}, {"id": 571, "kanji": "怒ります", "reading": "おこります", "meaning": "Marah"}, {"id": 572, "kanji": "入院します", "reading": "にゅういんします", "meaning": "Masuk rumah sakit"}, {"id": 573, "kanji": "退院します", "reading": "たいいんします", "meaning": "Keluar rumah sakit"}, {"id": 574, "kanji": "急に", "reading": "きゅうに", "meaning": "Tiba-tiba"}, {"id": 575, "kanji": "営業します", "reading": "えいぎょうします", "meaning": "Buka"}, {"id": 576, "kanji": "案内します", "reading": "あんないします", "meaning": "Memandu"}, {"id": 577, "kanji": "値段", "reading": "ねだん", "meaning": "Harga"}, {"id": 578, "kanji": "価格", "reading": "かかく", "meaning": "Harga"}, {"id": 579, "kanji": "消費税", "reading": "しょうひぜい", "meaning": "Pajak konsumen"}, {"id": 580, "kanji": "税別", "reading": "ぜいべつ", "meaning": "Harga belum termasuk pajak"}, {"id": 581, "kanji": "図書館", "reading": "としょかん", "meaning": "Perpustakaan"}, {"id": 582, "kanji": "開きます", "reading": "あきます", "meaning": "Terbuka"}, {"id": 583, "kanji": "閉まります", "reading": "しまります", "meaning": "Tertutup"}, {"id": 584, "kanji": "利用します", "reading": "りようします", "meaning": "Menggunakan"}, {"id": 585, "kanji": "窓口", "reading": "まどぐち", "meaning": "Konter, loket"}, {"id": 586, "kanji": "郵便局", "reading": "ゆうびんきょく", "meaning": "Kantor pos"}, {"id": 587, "kanji": "近所", "reading": "きんじょ", "meaning": "Tetangga"}, {"id": 588, "kanji": "自動", "reading": "じどう", "meaning": "Otomatis"}, {"id": 589, "kanji": "危険", "reading": "きけん", "meaning": "Bahaya"}, {"id": 590, "kanji": "~種類", "reading": "~しゅるい", "meaning": "~ macam, jenis"}, {"id": 591, "kanji": "消します", "reading": "けします", "meaning": "Memadamkan"}, {"id": 592, "kanji": "捨てます", "reading": "すてます", "meaning": "Membuang"}, {"id": 593, "kanji": "分けます", "reading": "わけます", "meaning": "Membagi"}, {"id": 594, "kanji": "燃えます", "reading": "もえます", "meaning": "Terbakar"}, {"id": 595, "kanji": "設定します", "reading": "せっていします", "meaning": "Mengeset, menyeting"}, {"id": 596, "kanji": "地震", "reading": "じしん", "meaning": "Gempa"}, {"id": 597, "kanji": "台風", "reading": "たいふう", "meaning": "Angin topan"}, {"id": 598, "kanji": "声", "reading": "こえ", "meaning": "Suara (benda hidup)"}, {"id": 599, "kanji": "大切な", "reading": "たいせつな", "meaning": "Penting"}, {"id": 600, "kanji": "進みます", "reading": "すすみます", "meaning": "Rekomendasi"}, {"id": 601, "kanji": "授業", "reading": "じゅぎょう", "meaning": "Pelajaran"}, {"id": 602, "kanji": "大変な", "reading": "たいへんな", "meaning": "Berat (perasaan)"}, {"id": 603, "kanji": "困ります", "reading": "こまります", "meaning": "Susah"}, {"id": 604, "kanji": "違います", "reading": "ちがいます", "meaning": "Salah, berbeda"}, {"id": 605, "kanji": "慣れます", "reading": "なれます", "meaning": "Terbiasa"}, {"id": 606, "kanji": "増えます", "reading": "ふえます", "meaning": "Bertambah"}, {"id": 607, "kanji": "笑います", "reading": "わらいます", "meaning": "Tertawa"}, {"id": 608, "kanji": "苦労します", "reading": "くろうします", "meaning": "Bersakit-sakit (dalam usaha)"}, {"id": 609, "kanji": "希望", "reading": "きぼう", "meaning": "Harapan, keinginan"}, {"id": 610, "kanji": "特に", "reading": "とくに", "meaning": "Terutama"}, {"id": 611, "kanji": "建てます", "reading": "たてます", "meaning": "Mendirikan"}, {"id": 612, "kanji": "続けます", "reading": "つづけます", "meaning": "Melanjutkan"}, {"id": 613, "kanji": "役に立ちます", "reading": "やくにたちます", "meaning": "Bermanfaat"}];
+    const KEYS = ["A", "B", "C", "D"];
+
+    let questions = [];
+    let wrongItems = [];
+    let activePool = [...KANJI_DATA];
+    let current = 0;
+    let score = 0;
+    let answered = false;
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function getValidRangePool() {
+      const minVal = parseInt(document.getElementById("minId").value, 10);
+      const maxVal = parseInt(document.getElementById("maxId").value, 10);
+      if (isNaN(minVal) || isNaN(maxVal) || minVal < 1 || maxVal > 613 || minVal > maxVal) {
+        return null;
+      }
+      return KANJI_DATA.filter(x => x.id >= minVal && x.id <= maxVal);
+    }
+
+    function updateRangeLabel() {
+      const pool = getValidRangePool();
+      const err = document.getElementById("rangeErr");
+      const label = document.getElementById("rangeCountLabel");
+      if (!pool || pool.length < 4) {
+        err.style.display = "block";
+        err.textContent = !pool
+          ? "Rentang tidak valid. Pastikan angka antara 1–613 dan nomor awal ≤ akhir."
+          : "Pilih minimal 4 kanji agar opsi pilihan ganda cukup.";
+        label.textContent = pool ? `${pool.length} entri (terlalu sedikit)` : "Rentang tidak valid";
+      } else {
+        err.style.display = "none";
+        label.textContent = `${pool.length} entri terpilih`;
+      }
+    }
+
+    function setRange(minV, maxV, btn) {
+      document.getElementById("minId").value = minV;
+      document.getElementById("maxId").value = maxV;
+      document.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      updateRangeLabel();
+    }
+
+    function onManualRange() {
+      const minVal = parseInt(document.getElementById("minId").value, 10);
+      const maxVal = parseInt(document.getElementById("maxId").value, 10);
+      document.querySelectorAll(".pill").forEach(p => {
+        const pMin = parseInt(p.dataset.min, 10);
+        const pMax = parseInt(p.dataset.max, 10);
+        p.classList.toggle("active", pMin === minVal && pMax === maxVal);
+      });
+      updateRangeLabel();
+    }
+
+    function switchTab(tab) {
+      document.getElementById("tabQuiz").classList.toggle("active", tab === "quiz");
+      document.getElementById("tabList").classList.toggle("active", tab === "list");
+      document.getElementById("setupScreen").classList.toggle("hidden", tab !== "quiz");
+      document.getElementById("listScreen").classList.toggle("hidden", tab !== "list");
+      if (tab === "list") renderList();
+    }
+
+    function renderList() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const filtered = !q ? KANJI_DATA : KANJI_DATA.filter(item =>
+        String(item.id).includes(q) ||
+        item.kanji.toLowerCase().includes(q) ||
+        item.reading.toLowerCase().includes(q) ||
+        item.meaning.toLowerCase().includes(q)
+      );
+      document.getElementById("searchMeta").textContent = `Menampilkan ${filtered.length} dari ${KANJI_DATA.length} kanji`;
+      const container = document.getElementById("kanjiList");
+      container.innerHTML = filtered.map(item => `
+        <div class="k-row">
+          <div class="k-num">#${item.id}</div>
+          <div class="k-main">
+            <span class="k-char">${item.kanji}</span>
+            <span class="k-read">${item.reading}</span>
+            <div class="k-mean">${item.meaning}</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function similarityScore(a, b) {
+      if (a === b) return -1;
+      const s1 = a.toLowerCase().trim();
+      const s2 = b.toLowerCase().trim();
+      let score = 0;
+
+      // Length similarity (strongest visual cue to avoid giveaway options)
+      const lenDiff = Math.abs(s1.length - s2.length);
+      if (lenDiff === 0) score += 10;
+      else if (lenDiff === 1) score += 7;
+      else if (lenDiff === 2) score += 4;
+
+      // Prefix / suffix matching (e.g. おかね vs おさけ vs おばけ, ~ます vs ~ます)
+      if (s1[0] && s1[0] === s2[0]) score += 6;
+      if (s1.slice(0, 2) === s2.slice(0, 2)) score += 5;
+      if (s1[s1.length - 1] && s1[s1.length - 1] === s2[s2.length - 1]) score += 5;
+      if (s1.length >= 2 && s2.length >= 2 && s1.slice(-2) === s2.slice(-2)) score += 5;
+
+      // Tilde pattern match (~ prefix)
+      const t1 = s1.includes("~");
+      const t2 = s2.includes("~");
+      if (t1 && t2) score += 8;
+      else if (t1 !== t2) score -= 8;
+
+      // Shared characters (kanji/kana/letter overlap)
+      const set1 = new Set(s1);
+      const set2 = new Set(s2);
+      let overlap = 0;
+      for (const ch of set1) {
+        if (set2.has(ch)) overlap++;
+      }
+      score += overlap * 3;
+
+      // Small random tie-breaker so distractors still vary between sessions
+      score += Math.random() * 2.5;
+      return score;
+    }
+
+    function buildQuestions(selected, pool, mode, optCount) {
+      // Always pull distractors from the FULL KANJI_DATA (613 entries) so we can find the trickiest matches
+      return selected.map(item => {
+        const type = mode === "mix" ? (Math.random() < 0.5 ? "reading" : "meaning") : mode;
+        const field = type === "reading" ? "reading" : "meaning";
+        const correctVal = item[field];
+
+        // Gather unique candidate strings from the entire dataset
+        const seen = new Set([correctVal]);
+        const scored = [];
+        for (const x of KANJI_DATA) {
+          const val = x[field];
+          if (x.id === item.id || seen.has(val)) continue;
+          seen.add(val);
+          scored.push({ val, s: similarityScore(correctVal, val) });
+        }
+
+        // Sort descending by similarity, pick from the top 6 closest candidates randomly
+        scored.sort((a, b) => b.s - a.s);
+        const topCandidates = shuffle(scored.slice(0, Math.min(8, scored.length)));
+        const distractors = topCandidates.slice(0, optCount - 1).map(c => c.val);
+
+        const opts = shuffle([correctVal, ...distractors]);
+        return { item, type, field, correctVal, opts };
+      });
+    }
+
+    function toggleCustomCount() {
+      const sel = document.getElementById("countSel").value;
+      const wrap = document.getElementById("customCountWrap");
+      const err = document.getElementById("customCountErr");
+      if (sel === "custom") {
+        wrap.classList.remove("hidden");
+        document.getElementById("customCountInput").focus();
+      } else {
+        wrap.classList.add("hidden");
+        err.style.display = "none";
+      }
+    }
+
+    function startQuiz() {
+      const pool = getValidRangePool();
+      if (!pool || pool.length < 4) {
+        updateRangeLabel();
+        return;
+      }
+      activePool = pool;
+      const selVal = document.getElementById("countSel").value;
+      let count;
+      const err = document.getElementById("customCountErr");
+      if (selVal === "custom") {
+        const raw = parseInt(document.getElementById("customCountInput").value, 10);
+        if (isNaN(raw) || raw < 1) {
+          err.style.display = "block";
+          err.textContent = "Masukkan jumlah soal minimal 1.";
+          return;
+        }
+        err.style.display = "none";
+        count = Math.min(raw, activePool.length);
+      } else {
+        err.style.display = "none";
+        count = Number(selVal);
+      }
+      const mode = document.getElementById("modeSel").value;
+      const optCount = Number(document.getElementById("optCountSel").value);
+
+      const selected = shuffle(activePool).slice(0, Math.min(count, activePool.length));
+      questions = buildQuestions(selected, activePool, mode, optCount);
+      beginSession();
+    }
+
+    function retryWrong() {
+      if (!wrongItems.length) return;
+      const mode = document.getElementById("modeSel").value;
+      const optCount = Number(document.getElementById("optCountSel").value);
+      questions = buildQuestions(shuffle(wrongItems), activePool, mode, optCount);
+      beginSession();
+    }
+
+    function beginSession() {
+      current = 0;
+      score = 0;
+      wrongItems = [];
+      document.getElementById("mainTabs").classList.add("hidden");
+      document.getElementById("setupScreen").classList.add("hidden");
+      document.getElementById("listScreen").classList.add("hidden");
+      document.getElementById("resultScreen").classList.add("hidden");
+      document.getElementById("quizScreen").classList.remove("hidden");
+      document.querySelector(".container").classList.add("quiz-active");
+      renderQuestion();
+    }
+
+
+    // === Jujutsu Kaisen Character Companions (Stylized Anime Portraits) ===
+    const JJK_CHARS = {"gojo": {"name": "Satoru Gojo • 五条 悟", "img": "data:image/jpeg;base64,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", "ask": ["Daijoubu deshou, ini sih level dasar buatmu!", "Pakai Six Eyes-mu untuk nebak kanji ini.", "Santai aja, kamu pasti bisa jawab."], "ok": ["Sasuga! Domain Expansion: Kanji Sempurna!", "Keren banget! Memang murid terbaik.", "Tanpa perlu lepas penutup mata juga benar!"], "bad": ["Yare yare... kurang fokus nih. Coba ingat lagi!", "Hampir! Jangan sampai ketipu distraktor ya.", "Gak apa-apa, soal berikutnya langsung balas!"]}, "itadori": {"name": "Yuji Itadori • 虎杖 悠仁", "img": "data:image/jpeg;base64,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", "ask": ["Yosha! Ayo hajar kanji ini bareng!", "Jangan gugup, percaya instingmu!", "Semangat terus sampai JFT lulus!"], "ok": ["KOKUSEN! Black Flash tepat sasaran!", "Mantap jiwa! Lanjut terus!", "Sugoi! Kamu makin jago aja!"], "bad": ["Aduh! Sedikit lagi padahal!", "Jangan nyerah, catat di otak ya!", "Gak masalah, ronde berikutnya kita sikat!"]}, "megumi": {"name": "Megumi Fushiguro • 伏黒 恵", "img": "data:image/jpeg;base64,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", "ask": ["Tenang, analisis dulu bacaan dan artinya.", "Jangan terburu-buru memilih.", "Fokus pada bentuk kanji utamanya."], "ok": ["Bagus. Eksekusi yang bersih.", "Sesuai rencana, lanjutkan.", "Akurasi yang solid."], "bad": ["Perhatikan lagi perbedaannya biar tidak terulang.", "Keliru sedikit. Hafalkan bacaannya baik-baik.", "Fokus kembali untuk soal berikutnya."]}, "nobara": {"name": "Nobara Kugisaki • 釘崎 野薔薇", "img": "data:image/jpeg;base64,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", "ask": ["Jangan sampai bikin aku nunggu, jawab yang bener!", "Minum es dulu, lalu sikat kanji ini.", "Tunjukkan selera jawabmu!"], "ok": ["Straw Doll tepat sasaran! Keren juga.", "Nah gitu dong, tegas dan pas!", "Mantap, gak pakai ragu!"], "bad": ["Heh, segitu doang? Ulangi di otak!", "Kena paku nih kalau ceroboh terus.", "Tarik napas, soal berikutnya harus kena!"]}, "miwa": {"name": "Kasumi Miwa • 三輪 霞", "img": "data:image/jpeg;base64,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", "ask": ["Eeh?! Kanji ini juga ada di JFT ya... semangat!", "Aku dukung dari sini, pelan-pelan aja!", "Semoga kita berdua bisa lulus ya!"], "ok": ["Waaah! Hebat banget, beneran kena!", "Keren! Miwa ikut bangga!", "Lancar terus ya!"], "bad": ["Gomen, aku juga sempat kaget...", "Jangan sedih, kita coba lagi!", "Ayo, pasti bisa di soal berikutnya!"]}, "geto": {"name": "Suguru Geto • 夏油 傑", "img": "data:image/jpeg;base64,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", "ask": ["Senyum dulu, lalu tentukan pilihan terbaikmu.", "Setiap kanji punya maknanya sendiri.", "Mari kita lihat seberapa jauh pemahamanmu."], "ok": ["Pilihan yang sangat memuaskan.", "Bagus, kamu membaca alurnya dengan baik.", "Teruskan ritme ini."], "bad": ["Menarik... tapi kali ini belum tepat.", "Sedikit meleset dari jalurnya.", "Jadikan catatan untuk putaran berikutnya."]}, "panda": {"name": "Panda • パンダ", "img": "data:image/jpeg;base64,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", "ask": ["Santai kayak panda, baca opsinya pelan-pelan.", "Gak perlu panik, fokus aja!", "Ayo pemanasan dulu!"], "ok": ["Gorilla mode aktif! Jawabanmu mantap!", "Pas banget, lanjutkan!", "Asik, nambah skor lagi!"], "bad": ["Ups, kepeleset dikit.", "Gak apa-apa, anggap pemanasan.", "Next soal, tarik lagi!"]}, "sukuna": {"name": "Ryomen Sukuna • 両面 宿儺", "img": "data:image/jpeg;base64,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", "ask": ["Tunjukkan kalau kamu bukan penyihir kelas bawah.", "Heh, jangan sampai salah baca kanji sepele ini.", "Pilih dengan cepat, aku tidak suka menunggu."], "ok": ["Lumayan... layak dipuji sedikit.", "Heh, tidak seburuk dugaanku.", "Jawabanmu masih bisa diterima."], "bad": ["Cih, lemah! Baca ulang kanji ini!", "Salah?! Dasar ceroboh.", "Hafalkan itu sebelum aku bosan."]}};
+    const JJK_KEYS = Object.keys(JJK_CHARS);
+    let jjkQueue = [];
+    let currentJjkKey = "gojo";
+
+    function pickRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function nextJjkKey() {
+      if (jjkQueue.length === 0) {
+        jjkQueue = shuffle([...JJK_KEYS]);
+        if (jjkQueue.length > 1 && jjkQueue[0] === currentJjkKey) {
+          const tmp = jjkQueue[0];
+          jjkQueue[0] = jjkQueue[1];
+          jjkQueue[1] = tmp;
+        }
+      }
+      return jjkQueue.shift();
+    }
+
+    function updateJjkCompanion(mood) {
+      const box = document.getElementById("jjkCompanion");
+      if (!box) return;
+      if (mood === "ask") {
+        currentJjkKey = nextJjkKey();
+      }
+      const ch = JJK_CHARS[currentJjkKey];
+      box.classList.remove("mood-ok", "mood-bad");
+      if (mood === "ok") box.classList.add("mood-ok");
+      if (mood === "bad") box.classList.add("mood-bad");
+      document.getElementById("jjkAvatar").innerHTML = `<img src="${ch.img}" alt="${ch.name}" />`;
+      document.getElementById("jjkName").textContent = ch.name;
+      document.getElementById("jjkQuote").textContent = pickRandom(ch[mood]);
+    }
+
+    function renderQuestion() {
+      answered = false;
+      const q = questions[current];
+      document.getElementById("qCounter").textContent = `Soal ${current + 1} / ${questions.length}`;
+      document.getElementById("scoreCounter").textContent = `Skor: ${score}`;
+      document.getElementById("progressBar").style.width = `${(current / questions.length) * 100}%`;
+      document.getElementById("qBadge").textContent = `No. ${q.item.id}`;
+      document.getElementById("qKanji").textContent = q.item.kanji;
+      document.getElementById("qPrompt").textContent = q.type === "reading" ? "Bacaan (yomikata) yang tepat?" : "Arti yang tepat?";
+      updateJjkCompanion("ask");
+
+      const box = document.getElementById("optionsBox");
+      box.innerHTML = "";
+      q.opts.forEach((opt, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "opt-btn";
+        btn.innerHTML = `<span class="opt-key">${KEYS[idx]}</span><span>${opt}</span>`;
+        btn.onclick = () => selectOption(btn, opt);
+        box.appendChild(btn);
+      });
+
+      const fb = document.getElementById("feedbackBox");
+      fb.className = "feedback";
+      fb.innerHTML = "";
+      document.getElementById("nextWrap").style.display = "none";
+      document.getElementById("nextBtn").textContent =
+        current === questions.length - 1 ? "Lihat Skor Akhir →" : "Lanjut Soal Berikutnya →";
+    }
+
+    // === Web Audio API Sound Effects ===
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    // Funny cartoon "pop / boing" click sound for general buttons
+    let clickPitchIdx = 0;
+    function playFunnyClickSound() {
+      if (!soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const scales = [
+        [360, 740, 520],
+        [420, 860, 610],
+        [320, 680, 920],
+        [460, 790, 560]
+      ];
+      const [f0, f1, f2] = scales[clickPitchIdx % scales.length];
+      clickPitchIdx++;
+
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(f0, now);
+      osc.frequency.exponentialRampToValueAtTime(f1, now + 0.055);
+      osc.frequency.exponentialRampToValueAtTime(f2, now + 0.13);
+
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(0.14, now + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.145);
+
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.16);
+    }
+
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn || btn.disabled) return;
+      // Answer buttons already have their own correct/wrong sound effects
+      if (btn.classList.contains("opt-btn")) return;
+      // Skip funny click sound for "Lanjut Soal Berikutnya" button
+      if (btn.id === "nextBtn") return;
+      playFunnyClickSound();
+    }, true);
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById("soundToggle");
+      btn.textContent = soundEnabled ? "🔊 Suara: ON" : "🔇 Suara: OFF";
+      btn.classList.toggle("muted", !soundEnabled);
+    }
+
+    function playCorrectSound() {
+      if (!soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      // Cheerful Japanese quiz-show chime: C5 -> E5 -> G5 -> C6
+      const notes = [
+        { freq: 523.25, t: 0.00, dur: 0.14, gain: 0.16 },
+        { freq: 659.25, t: 0.09, dur: 0.14, gain: 0.16 },
+        { freq: 783.99, t: 0.18, dur: 0.16, gain: 0.16 },
+        { freq: 1046.50, t: 0.28, dur: 0.38, gain: 0.20 }
+      ];
+      notes.forEach(n => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(n.freq, now + n.t);
+        g.gain.setValueAtTime(0.0001, now + n.t);
+        g.gain.exponentialRampToValueAtTime(n.gain, now + n.t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + n.t + n.dur);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now + n.t);
+        osc.stop(now + n.t + n.dur + 0.03);
+      });
+    }
+
+    function playWrongSound() {
+      if (!soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      // Classic low buzzer "bubu~" two-step descending tone
+      const steps = [
+        { f1: 220, f2: 195, t: 0.00, dur: 0.18 },
+        { f1: 185, f2: 150, t: 0.20, dur: 0.28 }
+      ];
+      steps.forEach(s => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = "sawtooth";
+        // Soft lowpass so it's pleasant, not harsh
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(650, now + s.t);
+        osc.frequency.setValueAtTime(s.f1, now + s.t);
+        osc.frequency.exponentialRampToValueAtTime(s.f2, now + s.t + s.dur);
+        g.gain.setValueAtTime(0.0001, now + s.t);
+        g.gain.exponentialRampToValueAtTime(0.14, now + s.t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + s.t + s.dur);
+        osc.connect(filter);
+        filter.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now + s.t);
+        osc.stop(now + s.t + s.dur + 0.03);
+      });
+    }
+
+    function showStamp(mainText, subText, type) {
+      const el = document.getElementById("stampOverlay");
+      el.className = "stamp-overlay";
+      void el.offsetWidth; // force reflow to restart animation
+      el.innerHTML = `<span>${mainText}</span><span class="stamp-sub">${subText}</span>`;
+      el.classList.add(type === "ok" ? "show-ok" : "show-bad");
+    }
+
+    function triggerCelebration() {
+      playCorrectSound();
+      showStamp("〇 正解!", "BENAR", "ok");
+      const layer = document.getElementById("fxLayer");
+      const colors = ["#22c55e", "#4ade80", "#f9a8d4", "#f59e0b", "#fbbf24", "#ffffff"];
+      for (let i = 0; i < 28; i++) {
+        const p = document.createElement("div");
+        p.className = "confetti-piece";
+        const left = Math.random() * 100;
+        const drift = (Math.random() - 0.5) * 160;
+        const dur = 0.9 + Math.random() * 0.7;
+        const delay = Math.random() * 0.15;
+        p.style.left = `${left}%`;
+        p.style.setProperty("--drift", `${drift}px`);
+        p.style.background = colors[Math.floor(Math.random() * colors.length)];
+        p.style.animationDuration = `${dur}s`;
+        p.style.animationDelay = `${delay}s`;
+        if (Math.random() > 0.5) {
+          p.style.borderRadius = "50%";
+          p.style.width = "10px";
+          p.style.height = "10px";
+        }
+        layer.appendChild(p);
+        setTimeout(() => p.remove(), (dur + delay) * 1000 + 100);
+      }
+    }
+
+    function triggerFailure() {
+      playWrongSound();
+      showStamp("✕ 残念!", "BELUM TEPAT", "bad");
+      const card = document.querySelector(".container");
+      card.classList.remove("anim-card-wrong");
+      void card.offsetWidth;
+      card.classList.add("anim-card-wrong");
+      setTimeout(() => card.classList.remove("anim-card-wrong"), 580);
+    }
+
+    function selectOption(btn, chosen) {
+      if (answered) return;
+      answered = true;
+      const q = questions[current];
+      const allBtns = document.querySelectorAll(".opt-btn");
+      allBtns.forEach(b => {
+        b.disabled = true;
+        const text = b.querySelector("span:last-child").textContent;
+        if (text === q.correctVal) b.classList.add("correct");
+      });
+
+      const fb = document.getElementById("feedbackBox");
+      if (chosen === q.correctVal) {
+        score++;
+        document.getElementById("scoreCounter").textContent = `Skor: ${score}`;
+        btn.classList.add("anim-correct");
+        triggerCelebration();
+        updateJjkCompanion("ok");
+        fb.className = "feedback ok";
+        fb.innerHTML = `<strong>正解！ Benar!</strong> ${q.item.kanji} (${q.item.reading}) = ${q.item.meaning}`;
+      } else {
+        btn.classList.add("wrong", "anim-wrong");
+        triggerFailure();
+        updateJjkCompanion("bad");
+        wrongItems.push(q.item);
+        fb.className = "feedback bad";
+        fb.innerHTML = `<strong>残念！ Belum tepat.</strong> ${q.item.kanji} dibaca <b>${q.item.reading}</b>, artinya <b>${q.item.meaning}</b>.`;
+      }
+
+      document.getElementById("nextWrap").style.display = "block";
+    }
+
+    // Brass/Trumpet synthesizer using dual detuned sawtooth waves + punchy filter envelope
+    function playTrumpetNote(ctx, freq, t, dur, gainVal = 0.18) {
+      const now = ctx.currentTime + t;
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+
+      osc1.type = "sawtooth";
+      osc2.type = "sawtooth";
+      osc1.frequency.setValueAtTime(freq, now);
+      osc2.frequency.setValueAtTime(freq * 1.004, now); // subtle brass chorus detune
+
+      // Trumpet "blat" / bright attack envelope
+      filter.type = "lowpass";
+      filter.Q.setValueAtTime(2.5, now);
+      filter.frequency.setValueAtTime(450, now);
+      filter.frequency.exponentialRampToValueAtTime(2600, now + 0.035);
+      filter.frequency.exponentialRampToValueAtTime(1400, now + dur);
+
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(gainVal, now + 0.022);
+      g.gain.setValueAtTime(gainVal * 0.85, now + Math.max(0.03, dur - 0.06));
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+      osc1.connect(filter);
+      osc2.connect(filter);
+      filter.connect(g);
+      g.connect(ctx.destination);
+
+      osc1.start(now);
+      osc2.start(now);
+      osc1.stop(now + dur + 0.04);
+      osc2.stop(now + dur + 0.04);
+    }
+
+    function playFinishSound(pct) {
+      if (!soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+
+      // Classic celebratory trumpet fanfare: "Tet! Te-re-e-e-et!"
+      if (pct >= 80) {
+        // Classic "Ta-da / Tet tereeeeet!" in bright Bb/C major brass
+        playTrumpetNote(ctx, 523.25, 0.00, 0.13, 0.16); // C5  (Tet)
+        playTrumpetNote(ctx, 523.25, 0.16, 0.10, 0.15); // C5  (te)
+        playTrumpetNote(ctx, 523.25, 0.28, 0.10, 0.15); // C5  (re)
+        playTrumpetNote(ctx, 659.25, 0.40, 0.16, 0.17); // E5  (e)
+        playTrumpetNote(ctx, 783.99, 0.58, 0.85, 0.19); // G5  (eeeet!)
+        // Harmony brass chord backing on the final long "eeeet!"
+        playTrumpetNote(ctx, 523.25, 0.58, 0.85, 0.10); // C5
+        playTrumpetNote(ctx, 392.00, 0.58, 0.85, 0.10); // G4
+      } else if (pct >= 50) {
+        // Shorter upbeat trumpet: "Tet! Te-reet!"
+        playTrumpetNote(ctx, 392.00, 0.00, 0.14, 0.15); // G4
+        playTrumpetNote(ctx, 493.88, 0.17, 0.11, 0.15); // B4
+        playTrumpetNote(ctx, 587.33, 0.30, 0.60, 0.17); // D5
+        playTrumpetNote(ctx, 392.00, 0.30, 0.60, 0.09); // G4
+      } else {
+        // Warm short brass ending
+        playTrumpetNote(ctx, 349.23, 0.00, 0.18, 0.13); // F4
+        playTrumpetNote(ctx, 392.00, 0.20, 0.45, 0.14); // G4
+      }
+    }
+
+    function triggerFinishCelebration(pct) {
+      playFinishSound(pct);
+      const layer = document.getElementById("fxLayer");
+      // Classy gold, sakura pink, soft white & vermilion palette
+      const colors = ["#f59e0b", "#fbbf24", "#f9a8d4", "#fce7f3", "#ef4444", "#ffffff"];
+      const count = pct === 100 ? 55 : pct >= 80 ? 38 : 18;
+      for (let i = 0; i < count; i++) {
+        const p = document.createElement("div");
+        p.className = "confetti-piece";
+        const left = 5 + Math.random() * 90;
+        const drift = (Math.random() - 0.5) * 200;
+        const dur = 1.6 + Math.random() * 1.4;
+        const delay = Math.random() * 0.45;
+        p.style.left = `${left}%`;
+        p.style.setProperty("--drift", `${drift}px`);
+        p.style.background = colors[Math.floor(Math.random() * colors.length)];
+        p.style.animationDuration = `${dur}s`;
+        p.style.animationDelay = `${delay}s`;
+        // Mix subtle sakura petal shapes with ribbons
+        if (Math.random() > 0.45) {
+          p.style.borderRadius = "12px 0 12px 0";
+          p.style.width = "10px";
+          p.style.height = "13px";
+        } else {
+          p.style.width = "6px";
+          p.style.height = "14px";
+          p.style.borderRadius = "2px";
+        }
+        layer.appendChild(p);
+        setTimeout(() => p.remove(), (dur + delay) * 1000 + 150);
+      }
+      if (pct >= 80) {
+        showStamp(pct === 100 ? "満点！" : "素晴らしい！", `${pct}点`, "ok");
+      }
+    }
+
+    function nextQuestion() {
+      if (current < questions.length - 1) {
+        current++;
+        renderQuestion();
+      } else {
+        document.getElementById("quizScreen").classList.add("hidden");
+        document.getElementById("resultScreen").classList.remove("hidden");
+        const pct = Math.round((score / questions.length) * 100);
+
+        // Animate count-up score with 点
+        const scoreEl = document.getElementById("finalPct");
+        scoreEl.classList.remove("animate-finish");
+        void scoreEl.offsetWidth;
+        scoreEl.classList.add("animate-finish");
+
+        let displayVal = 0;
+        const stepTime = 20;
+        const totalSteps = 22;
+        const inc = pct / totalSteps;
+        scoreEl.innerHTML = `0<span class="score-unit">点</span>`;
+        const timer = setInterval(() => {
+          displayVal += inc;
+          if (displayVal >= pct) {
+            clearInterval(timer);
+            scoreEl.innerHTML = `${pct}<span class="score-unit">点</span>`;
+          } else {
+            scoreEl.innerHTML = `${Math.floor(displayVal)}<span class="score-unit">点</span>`;
+          }
+        }, stepTime);
+
+        document.getElementById("finalDetail").textContent = `${score} benar dari ${questions.length} soal`;
+        triggerFinishCelebration(pct);
+
+        const wrap = document.getElementById("wrongReviewWrap");
+        const list = document.getElementById("wrongList");
+        if (wrongItems.length) {
+          wrap.classList.remove("hidden");
+          list.innerHTML = wrongItems.map(item => `
+            <div class="wrong-item">
+              <strong>#${item.id} ${item.kanji}</strong> (${item.reading}) — ${item.meaning}
+            </div>
+          `).join("");
+        } else {
+          wrap.classList.add("hidden");
+          list.innerHTML = "";
+        }
+      }
+    }
+
+    function backToMenu() {
+      document.querySelector(".container").classList.remove("quiz-active");
+      document.getElementById("quizScreen").classList.add("hidden");
+      document.getElementById("resultScreen").classList.add("hidden");
+      document.getElementById("mainTabs").classList.remove("hidden");
+      switchTab("quiz");
+    }
+  </script>
+</body>
+</html>
